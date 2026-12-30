@@ -2888,6 +2888,7 @@ function commandPalette() {
 }
 
 function initPanelResize() {
+  const main = document.querySelector("main");
   for (const [id, prop, min, max, direction] of [
     ["side", "--sidebar-width", 210, 420, 1], ["drawer", "--drawer-width", 340, 900, -1],
   ]) {
@@ -2896,24 +2897,29 @@ function initPanelResize() {
     handle.setAttribute("role", "separator");
     handle.setAttribute("aria-label", `Resize ${id === "side" ? "sessions sidebar" : "details panel"}`);
     handle.setAttribute("aria-orientation", "vertical");
+    handle.setAttribute("aria-valuemin", String(min));
+    const limit = () => {
+      if (id !== "drawer" || !handle.offsetWidth) return max;
+      const chatMin = parseFloat(getComputedStyle(main).getPropertyValue("--chat-min-width"));
+      return Math.max(min, Math.min(max, panel.offsetWidth + main.offsetWidth - chatMin));
+    };
+    // The grid can constrain a saved size without a drag, for example when reopening the sidebar.
+    const sizes = new ResizeObserver(() => {
+      if (!handle.offsetWidth) return;
+      handle.setAttribute("aria-valuemax", String(Math.max(panel.offsetWidth, limit())));
+      handle.setAttribute("aria-valuenow", String(panel.offsetWidth));
+    });
+    sizes.observe(panel);
+    if (id === "drawer") sizes.observe(main);
     const set = (size, save = true) => {
       const reading = readingPosition();
-      const limit = id === "drawer" ? Math.min(max, innerWidth - 350) : max;
-      size = Math.round(Math.max(min, Math.min(limit, size)));
+      size = Math.round(Math.max(min, Math.min(limit(), size)));
       $("app").style.setProperty(prop, `${size}px`);
-      handle.setAttribute("aria-valuemin", String(min));
-      handle.setAttribute("aria-valuemax", String(Math.max(min, limit)));
-      handle.setAttribute("aria-valuenow", String(size));
       if (save) keep(`freehand.${id}Width`, size);
       restoreReading(reading);
     };
     const stored = recall(`freehand.${id}Width`, null);
     if (typeof stored === "number") set(stored, false);
-    else {
-      handle.setAttribute("aria-valuemin", String(min));
-      handle.setAttribute("aria-valuemax", String(max));
-      handle.setAttribute("aria-valuenow", String(id === "side" ? 264 : 500));
-    }
     handle.addEventListener("pointerdown", (event) => {
       if (event.button !== 0) return;
       event.preventDefault();
@@ -2939,7 +2945,6 @@ function initPanelResize() {
       const reading = readingPosition();
       $("app").style.removeProperty(prop);
       keep(`freehand.${id}Width`, null);
-      handle.setAttribute("aria-valuenow", String(Math.round(panel.getBoundingClientRect().width)));
       restoreReading(reading);
     });
     panel.append(handle);
@@ -3322,6 +3327,10 @@ function orderSessions(sessions) {
   return [...sessions].sort((a, b) => rank(a) - rank(b) || Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
 }
 
+function visibleSessionRows() {
+  return [...$("sessions").querySelectorAll(".row")].filter((row) => row.checkVisibility());
+}
+
 function sessionRow(s, meta) {
   if (!(s.id in seen) || readingSession(s.id)) markSeen(s.id, s.updated);
   const unread = unreadRow(s);
@@ -3388,7 +3397,7 @@ function sessionRow(s, meta) {
     if (event.key === "Enter" || event.key === " ") { event.preventDefault(); open(); }
     if (!view.sidebar && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
       event.preventDefault();
-      const rows = [...$("sessions").querySelectorAll(".row")];
+      const rows = visibleSessionRows();
       const next = rows[rows.indexOf(row) + (event.key === "ArrowDown" ? 1 : -1)];
       if (next) next.focus(); else if (event.key === "ArrowUp" && !find.parentNode.hidden) find.focus();
     }
@@ -3611,6 +3620,7 @@ function drawSessions() {
   const active = document.activeElement, root = $("sessions"), scroll = root.scrollTop;
   const focused = root.contains(active) ? active.closest?.(".row") : null;
   const menu = focused?.querySelector("[data-menu]")?.dataset.menu;
+  const section = focused?.closest("#sessions > *");
   const project = active?.matches(".project-toggle") ? active.dataset.project : null;
   drawSessionLists();
   if (project !== null) {
@@ -3618,9 +3628,11 @@ function drawSessions() {
     button?.focus({ preventScroll: true });
     root.scrollTop = scroll;
   } else if (menu) {
-    const button = [...root.querySelectorAll("[data-menu]")].find((b) => b.dataset.menu === menu);
-    const target = active.tagName === "BUTTON" ? button : button?.closest(".row");
-    target?.focus({ preventScroll: true });
+    // A pinned conversation can also be in its project. Stay in the group that had focus.
+    const matches = visibleSessionRows().filter((row) => row.querySelector("[data-menu]")?.dataset.menu === menu);
+    const row = matches.find((node) => section.contains(node)) || matches[0];
+    row?.focus({ preventScroll: true });
+    if (active.tagName === "BUTTON") row?.querySelector("[data-menu]")?.focus({ preventScroll: true });
     root.scrollTop = scroll;
   }
 }
@@ -6879,8 +6891,8 @@ find.addEventListener("input", () => {
 });
 find.addEventListener("keydown", (event) => {
   if (event.key === "Escape") { event.stopPropagation(); search(false); $("input").focus(); }
-  if (event.key === "Enter") { event.preventDefault(); $("sessions").querySelector(".row")?.click(); }
-  if (event.key === "ArrowDown") { event.preventDefault(); $("sessions").querySelector(".row")?.focus(); }
+  if (event.key === "Enter") { event.preventDefault(); visibleSessionRows()[0]?.click(); }
+  if (event.key === "ArrowDown") { event.preventDefault(); visibleSessionRows()[0]?.focus(); }
 });
 find.addEventListener("blur", () => { if (!find.value) search(false); });
 for (const node of [log, $("drawer-body")]) {

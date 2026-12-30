@@ -118,3 +118,19 @@ def test_dropdowns_stay_visible_and_leave_space_for_project_actions(page, tmp_pa
                          ".every(b => "
                          "b.checkVisibility() && getComputedStyle(b).opacity === '1')")
         review_screenshots(page, f"sidebar-dropdowns-{width}")
+
+
+def test_arrow_keys_and_refresh_skip_folded_conversation_rows(page, tmp_path):
+    populate(page, tmp_path)
+    page.eval("view.overview.pinned = [view.overview.projects[0].sessions[0]]; drawSessions()")
+    click(page, "#conversations .section-toggle")
+    page.eval("document.querySelector('#pinned .row').focus()")
+    key(page, "ArrowDown")
+    assert page.eval("document.activeElement.matches('#projects .row')")
+    page.eval("drawSessions()")
+    assert page.eval("document.activeElement.matches('#projects .row')")
+    key(page, "ArrowUp")
+    assert page.eval("document.activeElement.matches('#pinned .row')")
+    click(page, "#pinned .section-toggle")
+    page.eval("document.querySelector('#projects .row').focus(); drawSessions()")
+    assert page.eval("document.activeElement.matches('#projects .row')")

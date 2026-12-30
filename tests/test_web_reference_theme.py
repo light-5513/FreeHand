@@ -91,3 +91,15 @@ def test_wide_drawer_preserves_the_chat_width_including_panel_gaps(page):
     page.set_viewport(1440, 900)
     click(page, "#hide-side")
     assert page.eval("document.querySelector('main').offsetWidth") >= 350
+
+
+def test_resize_handle_reports_available_space_after_resizing_the_window(page):
+    page.set_viewport(1440, 900)
+    page.eval("openDrawer('test', 'Details', [], []); document.querySelector('.resize-drawer').focus()")
+    key(page, "End")
+    for width in (1440, 820):
+        page.set_viewport(width, 720)
+        assert page.eval("document.querySelector('main').offsetWidth") == 350
+        handle = "document.querySelector('.resize-drawer')"
+        page.wait_for(f"Number({handle}.getAttribute('aria-valuenow')) === $('drawer').offsetWidth", timeout=2)
+        assert page.eval(f"Number({handle}.getAttribute('aria-valuemax')) === $('drawer').offsetWidth")

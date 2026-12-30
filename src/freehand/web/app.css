@@ -1111,7 +1111,8 @@ a, .file-open { color: var(--link); }
 body.resizing { cursor: col-resize; user-select: none; }
 #app { grid-template-columns: var(--sidebar-width) minmax(0, 1fr); }
 /* Grid distributes the space left after padding, gutters and the optional sidebar, unlike a viewport cap. */
-#app.drawer { --chat-and-drawer: minmax(350px, 1fr) minmax(340px, var(--drawer-width));
+#app.drawer { --chat-min-width: 350px;
+  --chat-and-drawer: minmax(var(--chat-min-width), 1fr) minmax(340px, var(--drawer-width));
   grid-template-columns: var(--sidebar-width) var(--chat-and-drawer); }
 #app.noside.drawer { grid-template-columns: var(--chat-and-drawer); }
 @media (max-width: 1320px) {

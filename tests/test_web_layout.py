@@ -131,7 +131,7 @@ def test_menu_focus_is_quiet_for_pointer_and_visible_for_keyboard(client, chrome
                                 "return {outline: s.outlineStyle, color: s.outlineColor, "
                                 "background: s.backgroundColor, border: s.borderTopColor} })()")
 
-    for theme, neutral in [("light", "rgb(113, 113, 122)"), ("dark", "rgb(155, 155, 164)")]:
+    for theme, neutral in [("light", "rgb(92, 111, 136)"), ("dark", "rgb(155, 155, 164)")]:
         chrome_page.eval(f"applyTheme({json.dumps(theme)})")
         click_control(chrome_page, "#input")
         chrome_page.call("Input.insertText", {"text": "draft"})
@@ -281,7 +281,8 @@ def test_sidebar_section_titles_and_add_buttons_share_alignment(client, chrome_p
     x, y = chrome_page.eval("(() => {const r = $('conversations-heading').getBoundingClientRect(); "
                             "return [r.x + r.width / 2, r.y + r.height / 2]})()")
     chrome_page.call("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": x, "y": y})
-    assert chrome_page.eval("document.querySelectorAll('#conversations .side-head button').length") == 1
+    assert chrome_page.eval("document.querySelectorAll('#conversations .side-tools button').length") == 1
+    assert chrome_page.eval("document.querySelectorAll('#conversations .section-toggle').length") == 1
     assert chrome_page.eval("!$('search') && !$('conversations-menu')")
     chrome_page.eval("$('new-conversation').click()")
     chrome_page.wait_for("view.session === null && view.cwd === null")

@@ -17,7 +17,7 @@ def conversation(page):
         {"type": "assistant", "text": "Absolutely. We can improve the layout, navigation, and accessibility."},
         {"type": "turn_end", "status": "done", "at": 1732500060},
         {"type": "user", "n": 1, "text": "Make it neumorphic, with clear speaker labels."},
-        {"type": "assistant", "text": "Your messages now appear in **violet-tinted bubbles on the right**.\n\n"
+        {"type": "assistant", "text": "Your messages now appear in **green-tinted bubbles on the right**.\n\n"
                                        "My responses stay on the left, with a **Freehand · AI** label."},
         {"type": "turn_end", "status": "done", "at": 1732500120},
     ]) + ")")

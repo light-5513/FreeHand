@@ -11,7 +11,7 @@ import test_web_timeline as timeline
 page = timeline.page
 
 
-@pytest.mark.parametrize("theme,background", [("light", "rgb(233, 237, 243)"), ("dark", "rgb(36, 41, 51)")])
+@pytest.mark.parametrize("theme,background", [("light", "rgb(224, 229, 236)"), ("dark", "rgb(36, 41, 51)")])
 def test_neumorphic_surfaces_and_keyboard_focus(page, theme, background):
     page.eval(f"applyTheme({json.dumps(theme)})")
     assert page.eval("getComputedStyle(document.body).backgroundColor") == background
@@ -39,7 +39,7 @@ def test_system_theme_respects_explicit_light_override(page):
     page.eval("applyTheme('system')")
     assert page.eval("getComputedStyle(document.body).backgroundColor") == "rgb(36, 41, 51)"
     page.eval("applyTheme('light')")
-    assert page.eval("getComputedStyle(document.body).backgroundColor") == "rgb(233, 237, 243)"
+    assert page.eval("getComputedStyle(document.body).backgroundColor") == "rgb(224, 229, 236)"
     assert page.eval("getComputedStyle(document.getElementById('composer')).boxShadow") != "none"
 
 

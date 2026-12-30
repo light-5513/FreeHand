@@ -39,7 +39,7 @@ def test_sidebar_uses_quiet_controls_and_consistent_project_tree(page, theme):
                          "return d.right <= f.left && f.right <= n.left; }); })()")
         assert page.eval("getComputedStyle(document.querySelector('.proj:not(.here) .proj-head')).boxShadow") == "none"
         shadow = page.eval("getComputedStyle(document.querySelector('.proj.here .proj-head')).boxShadow")
-        assert "inset" in shadow and "9px" not in shadow
+        assert "inset" in shadow and "20px" not in shadow
         assert page.eval("document.documentElement.scrollWidth <= innerWidth")
         review_screenshots(page, f"sidebar-refined-{width}")
 

@@ -1,160 +1,199 @@
-/* Soft depth must supplement borders and focus rings, never be the only indication of an action. */
+/* One surface and directional shadows give panels depth without obscuring their controls. */
 :root, :root[data-theme="light"] {
-  --bg: #e9edf3; --side: #e9edf3; --raised: #e9edf3; --codebg: #e2e7ee;
-  --hair: rgba(104, 119, 142, .22); --hover: rgba(104, 119, 142, .07); --press: rgba(104, 119, 142, .12);
-  --neo-light: #ffffff; --neo-shade: #c5cedb;
-  --neo-raised: 6px 6px 14px var(--neo-shade), -6px -6px 14px var(--neo-light);
-  --neo-small: 3px 3px 7px var(--neo-shade), -3px -3px 7px var(--neo-light);
+  --bg: #e0e5ec; --side: #e0e5ec; --raised: #e0e5ec; --codebg: #d8dfe8;
+  --ink: #17212f; --soft: #34445a; --muted: #5c6f88; --faint: #74849a;
+  /* The existing accent token lets dialogs and file controls share the new palette. */
+  --violet: #08784c; --accent: #08784c; --ok: #08784c;
+  --hair: rgba(89, 110, 138, .18); --hover: rgba(89, 110, 138, .07); --press: rgba(89, 110, 138, .12);
+  --neo-light: #f8fbff; --neo-shade: #bec8d6;
+  --neo-raised: 9px 9px 20px var(--neo-shade), -9px -9px 20px var(--neo-light);
+  --neo-small: 4px 4px 9px var(--neo-shade), -4px -4px 9px var(--neo-light);
   --neo-inset: inset 4px 4px 9px var(--neo-shade), inset -4px -4px 9px var(--neo-light);
-  --shadow: 12px 12px 32px rgba(66, 80, 105, .22), -6px -6px 22px rgba(255, 255, 255, .3);
+  --shadow: 12px 12px 30px rgba(62, 83, 113, .24), -8px -8px 24px rgba(248, 251, 255, .6);
+  --ring: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
 }
 :root[data-theme="dark"] {
   --bg: #242933; --side: #242933; --raised: #242933; --codebg: #20252e;
-  --hair: rgba(169, 184, 205, .2); --hover: rgba(169, 184, 205, .07); --press: rgba(169, 184, 205, .12);
+  --ink: #ededef; --soft: #c9c9cf; --muted: #9b9ba4; --faint: #8b97a8;
+  --violet: #75d1a6; --accent: #75d1a6; --ok: #75d1a6;
+  --hair: rgba(169, 184, 205, .18); --hover: rgba(169, 184, 205, .07); --press: rgba(169, 184, 205, .12);
   --neo-light: #303744; --neo-shade: #181c24;
-  --shadow: 12px 12px 32px rgba(0, 0, 0, .4), -6px -6px 22px rgba(54, 63, 79, .4);
+  --shadow: 12px 12px 30px rgba(0, 0, 0, .4), -8px -8px 24px rgba(54, 63, 79, .4);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #242933; --side: #242933; --raised: #242933; --codebg: #20252e;
-    --hair: rgba(169, 184, 205, .2); --hover: rgba(169, 184, 205, .07); --press: rgba(169, 184, 205, .12);
+    --ink: #ededef; --soft: #c9c9cf; --muted: #9b9ba4; --faint: #8b97a8;
+    --violet: #75d1a6; --accent: #75d1a6; --ok: #75d1a6;
+    --hair: rgba(169, 184, 205, .18); --hover: rgba(169, 184, 205, .07); --press: rgba(169, 184, 205, .12);
     --neo-light: #303744; --neo-shade: #181c24;
-    --shadow: 12px 12px 32px rgba(0, 0, 0, .4), -6px -6px 22px rgba(54, 63, 79, .4);
+    --shadow: 12px 12px 30px rgba(0, 0, 0, .4), -8px -8px 24px rgba(54, 63, 79, .4);
   }
 }
 
-#side { box-shadow: none;
-  --neo-small: 1px 2px 4px color-mix(in srgb, var(--neo-shade) 60%, transparent),
-    -1px -1px 3px color-mix(in srgb, var(--neo-light) 60%, transparent);
-  --neo-inset: inset 1px 1px 3px var(--neo-shade), inset -1px -1px 3px var(--neo-light); }
-.primary-nav { gap: 8px; }
-.primary-nav .new { background: var(--raised); box-shadow: var(--neo-small); border-radius: 12px; }
-.primary-nav .new:active, .primary-nav .nav-action[aria-current="page"] { box-shadow: var(--neo-inset); }
-.primary-nav .nav-action { border-radius: 12px; }
-.primary-nav .nav-action:hover { box-shadow: var(--neo-inset); }
-#side #sessions .row.current { box-shadow: none;
-  background: color-mix(in srgb, var(--violet) 8%, var(--side)); }
-#head { border-bottom: 1px solid var(--hair); }
-
-.btn { background: var(--raised); border-radius: 11px; box-shadow: var(--neo-small); }
-.btn:hover:not(:disabled) { background: var(--raised); border-color: var(--muted); }
-.btn:active:not(:disabled) { box-shadow: var(--neo-inset); }
-.btn.ink { background: var(--ink); color: var(--bg); }
-.btn:disabled { box-shadow: none; }
-.icon:hover:not(:disabled), .quiet:hover { box-shadow: var(--neo-small); background: var(--raised); }
-.icon:active:not(:disabled), .quiet:active { box-shadow: var(--neo-inset); }
-.chip { border-radius: 10px; box-shadow: var(--neo-small); }
-.chip:active { box-shadow: var(--neo-inset); }
-#send:not(.empty) { box-shadow: var(--neo-small); border-radius: 11px; }
-#composer { background: var(--raised); border-radius: 23px; box-shadow: var(--neo-raised); }
-#composer:focus-within { border-color: var(--muted); box-shadow: var(--neo-raised), var(--ring); }
-#composer .chip { box-shadow: none; }
-#input { caret-color: var(--violet); }
-.you { background: var(--raised); box-shadow: var(--neo-small); border-radius: 17px; }
-.setup-tiles { gap: 18px; padding: 4px; }
-.setup-tile { background: var(--raised); box-shadow: var(--neo-raised); border-radius: 18px; }
-.setup-tile:hover { box-shadow: var(--neo-small); }
-.welcome .where { background: var(--raised); border: 1px solid var(--hair); box-shadow: var(--neo-small); }
-.welcome-open { border-radius: 12px; }
-.welcome-workspace { gap: 16px; }
-
-.find input, dialog input[type="text"], dialog input[type="search"], dialog input[type="password"],
-dialog textarea, .field input, .wb-field input, .wb-field textarea {
-  background: var(--bg); box-shadow: var(--neo-inset); border-radius: 10px;
-}
-.find input:focus, dialog input:focus, dialog textarea:focus, .field input:focus {
-  border-color: var(--muted); box-shadow: var(--neo-inset), var(--ring);
-}
-dialog { border-radius: 21px; background: var(--raised); }
-.pop { background: var(--raised); border-radius: 15px; }
-.pop button:active { background: var(--press); }
-dialog.settings { --set-card: var(--raised); --set-line: var(--hair); }
-dialog.settings .unit { border-radius: 15px; }
-
-.folder-picker .folder-heading { background: var(--raised); }
-.folder-mark { background: var(--raised); box-shadow: var(--neo-small); border: 1px solid var(--hair); }
-.folder-place { margin-bottom: 6px; }
-.folder-place:hover, .folder-place:focus-visible { background: var(--raised); box-shadow: var(--neo-inset); }
-.folder-breadcrumbs { scrollbar-width: thin; scrollbar-color: var(--neo-shade) transparent; padding-bottom: 3px; }
-.folder-breadcrumbs button[aria-current] { color: var(--violet); }
-.folder-picker .folder-list { background: var(--bg); box-shadow: var(--neo-inset); padding: 8px; border-radius: 15px; }
-.folder-entry:hover, .folder-entry:focus-visible { background: var(--raised); box-shadow: var(--neo-small); }
-.folder-create { box-shadow: var(--neo-inset); border-radius: 13px; }
-.folder-empty .i { filter: drop-shadow(2px 2px 2px var(--neo-shade)); }
-.folder-picker .folder-actions { background: var(--raised); }
-.folder-tools { gap: 12px; }
-.folder-shortcuts { gap: 9px; }
-
-
-/* Navigation uses quiet surfaces; depth belongs to the main actions, not every disclosure. */
+/* The sidebar is a floating workspace card, not an edge-to-edge divider. */
+#app { padding: 18px; gap: 24px; }
+#side { border: 0; border-radius: 30px; padding: 20px 16px 16px; box-shadow: var(--neo-raised); }
+#side .brand { padding: 22px 0 26px; }
+.primary-nav { gap: 7px; margin-bottom: 20px; }
+.primary-nav :is(.new, .nav-action) { padding: 11px 13px; min-height: 42px; border-radius: 999px;
+  background: transparent; box-shadow: none; color: var(--ink); }
+.primary-nav :is(.new, .nav-action):hover { background: var(--hover); }
+.primary-nav [aria-current="page"] { color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 3%, var(--side)); box-shadow: var(--neo-inset); }
+.primary-nav [aria-current="page"] .i { color: var(--accent); }
 #side .side-head { gap: 5px; padding-left: 8px; padding-right: 4px; color: var(--muted); }
 #side .side-head h2 { font-size: 11px; font-weight: 600; letter-spacing: .025em; }
 #side .sidebar-dropdown { border: 0; background: transparent; box-shadow: none;
-  width: 22px; height: 22px; border-radius: 5px; color: var(--muted); }
+  width: 22px; height: 22px; border-radius: 6px; color: var(--muted); }
 #side .sidebar-dropdown:hover, #side .sidebar-dropdown:active { background: var(--hover);
   box-shadow: none; color: var(--ink); }
 #side .sidebar-dropdown .i { width: 13px; height: 13px; }
 #side .side-head .section-toggle { width: 20px; height: 20px; margin-left: 0; }
-#side #add-project { padding: 4px 7px; gap: 5px; border-radius: 6px; border-color: transparent;
+#side #add-project { padding: 4px 7px; gap: 5px; border-radius: 999px; border-color: transparent;
   background: transparent; box-shadow: none; color: var(--muted); font-size: 11px; font-weight: 500; }
-#side #add-project:hover { background: var(--hover); border-color: var(--hair); color: var(--ink); }
-#side .proj { margin-bottom: 3px; }
-#side .proj-head { min-height: 36px; box-sizing: border-box; gap: 7px; padding: 5px 6px 5px 7px;
-  border: 1px solid transparent; border-radius: 8px; color: var(--soft); }
+#side #add-project:hover { background: var(--hover); color: var(--accent); }
+#side .proj { margin-bottom: 4px; }
+#side .proj-head { min-height: 38px; box-sizing: border-box; gap: 7px; padding: 6px 6px 6px 7px;
+  border: 1px solid transparent; border-radius: 999px; color: var(--soft); }
 #side .proj-head:hover { background: var(--hover); }
 #side .proj-head .project-toggle { order: -1; margin-left: 0; }
 #side .proj-head > .fold-mark { width: 16px; height: 16px; color: var(--muted); }
 #side .proj-head .name { font-size: 13px; font-weight: 500; }
 #side .proj-head:has(.project-toggle) .tools { margin: 0 0 0 auto; gap: 1px; }
-#side .proj-head .tools .icon { width: 22px; height: 22px; border-radius: 5px; }
+#side .proj-head .tools .icon { width: 22px; height: 22px; border-radius: 50%; }
 #side .proj-head .tools .icon:hover { background: var(--press); box-shadow: none; }
-#side .proj.here > .proj-head { background: color-mix(in srgb, var(--violet) 7%, var(--side));
-  border-color: color-mix(in srgb, var(--violet) 16%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--neo-light) 35%, transparent); }
-#side .proj.here > .proj-head .name { color: var(--ink); font-weight: 600; }
-#side .proj.here > .proj-head > .fold-mark { color: var(--violet); }
-#side .project-conversations { margin: 1px 0 7px 18px; padding-left: 12px;
+#side .proj.here > .proj-head, #side #sessions .row.current {
+  background: color-mix(in srgb, var(--accent) 4%, var(--side)); border-color: transparent;
+  box-shadow: var(--neo-inset); }
+#side .proj.here > .proj-head .name, #side .proj.here > .proj-head > .fold-mark { color: var(--accent); }
+#side .proj.here > .proj-head .name { font-weight: 600; }
+#side #sessions .row { border-radius: 13px; }
+#side .project-conversations { margin: 3px 0 9px 18px; padding-left: 12px;
   border-left-color: color-mix(in srgb, var(--muted) 22%, transparent); }
 #side .project-conversations .row .name { font-size: 12.5px; }
 #side .project-conversations .none { padding-top: 6px; padding-bottom: 6px; }
-@media (pointer: coarse) {
-  #side .proj-head { min-height: 40px; }
-  #side .proj-head .sidebar-dropdown, #side .proj-head .tools .icon { width: 28px; height: 28px; }
-}
+.side-foot { flex-wrap: wrap; gap: 8px; padding: 12px; margin-top: 6px; border-radius: 22px;
+  background: var(--raised); box-shadow: var(--neo-inset); }
+.side-foot #settings, .side-foot #service { border-radius: 999px; font-size: 11px; gap: 6px; }
+.side-foot #settings { padding: 8px 10px; background: var(--raised); box-shadow: var(--neo-small); }
+.side-foot #about { font-size: 10px; }
 
-/* High-contrast mode needs real edges rather than shadows that the OS removes. */
-@media (forced-colors: active) {
-  .btn, .chip, #composer, .setup-tile, .folder-mark, .folder-list, .new, .you {
-    box-shadow: none; border: 1px solid ButtonText;
-  }
-  .folder-entry:focus-visible, button:focus-visible { outline: 2px solid Highlight; }
-}
+main { background: transparent; }
+#head { border: 0; min-height: 68px; padding: 8px 14px 16px; }
+#head h1 { font-size: 20px; font-weight: 650; letter-spacing: -.4px; }
+#crumb { font-size: 11px; }
+#log { padding-top: 18px; }
+#dock { background: transparent; padding-bottom: 14px; }
+#composer { background: var(--raised); border-radius: 28px; border-color: transparent;
+  padding: 18px 14px 12px 20px; box-shadow: var(--neo-raised); }
+#composer:focus-within { border-color: var(--hair); box-shadow: var(--neo-raised), var(--ring); }
+#composer .chip { box-shadow: none; }
+#input { caret-color: var(--accent); }
+#drawer { border-radius: 26px; box-shadow: var(--neo-raised); overflow: hidden; }
 
+.btn { background: var(--raised); border-color: transparent; border-radius: 999px; box-shadow: var(--neo-small); }
+.btn:hover:not(:disabled) { background: var(--raised); border-color: var(--hair); color: var(--accent); }
+.btn:active:not(:disabled) { box-shadow: var(--neo-inset); }
+.btn.ink { background: var(--accent); color: var(--bg); border-color: transparent; }
+.btn.ink:hover:not(:disabled) { color: var(--bg); }
+.btn:disabled { box-shadow: none; }
+.icon:hover:not(:disabled), .quiet:hover { background: var(--hover); box-shadow: none; }
+.chip { border-radius: 999px; box-shadow: var(--neo-small); }
+.chip:active { box-shadow: var(--neo-inset); }
+#send:not(.empty) { background: var(--accent); color: var(--bg); box-shadow: var(--neo-small); border-radius: 50%; }
+.setup-tiles { gap: 20px; padding: 6px; }
+.setup-tile { border-color: transparent; background: var(--raised);
+  box-shadow: var(--neo-raised); border-radius: 24px; }
+.setup-tile:hover { box-shadow: var(--neo-small); }
+.welcome .where { background: var(--raised); border-color: transparent; box-shadow: var(--neo-inset); }
+.welcome-open { padding: 9px 16px; }
+.welcome-workspace { gap: 18px; }
+
+.find input, dialog input[type="text"], dialog input[type="search"], dialog input[type="password"],
+dialog textarea, .field input, .wb-field input, .wb-field textarea {
+  background: var(--bg); box-shadow: var(--neo-inset); border-radius: 12px;
+}
+.find input:focus, dialog input:focus, dialog textarea:focus, .field input:focus {
+  border-color: var(--muted); box-shadow: var(--neo-inset), var(--ring);
+}
+dialog { border-radius: 28px; background: var(--raised); }
+.pop { background: var(--raised); border-radius: 18px; }
+.pop button:active { background: var(--press); }
+dialog.settings { --set-card: var(--raised); --set-line: var(--hair); }
+dialog.settings .unit { border-radius: 20px; }
+
+/* The folder browser shares the large panel treatment, not a raised tile for each directory. */
+dialog.folder-picker { width: min(760px, calc(100vw - 32px)); border-radius: 28px; }
+.folder-picker .folder-heading { background: var(--raised); padding: 18px 20px; align-items: center; }
+.folder-heading h2 { font-size: 20px; margin: 0; }
+.folder-heading p { font-size: 12px; margin-top: 4px; }
+.folder-eyebrow { display: none; }
+.folder-mark { width: 38px; height: 38px; border-radius: 50%; background: var(--raised);
+  box-shadow: var(--neo-small); border: 0; }
+.folder-body { grid-template-columns: 150px minmax(0, 1fr); }
+.folder-browser { padding: 16px; }
+.folder-places { border-right-color: var(--hair); padding: 16px 8px; }
+.folder-place { margin-bottom: 3px; border-radius: 12px; }
+.folder-place:hover, .folder-place:focus-visible { background: var(--hover); box-shadow: none; }
+.folder-breadcrumbs { scrollbar-width: thin; scrollbar-color: var(--neo-shade) transparent; padding-bottom: 3px; }
+.folder-breadcrumbs button[aria-current] { color: var(--accent); }
+.folder-picker .folder-list { background: var(--bg); box-shadow: var(--neo-inset); padding: 6px; border-radius: 18px;
+  scrollbar-width: thin; scrollbar-color: var(--neo-shade) transparent; }
+.folder-entry:hover, .folder-entry:focus-visible { background: var(--hover); box-shadow: none; }
+.folder-create { box-shadow: none; border-radius: 16px; }
+.folder-empty .i { filter: none; }
+.folder-picker .folder-actions { background: var(--raised); padding: 14px 18px; }
+.folder-tools { gap: 10px; }
+.folder-shortcuts { gap: 9px; }
 
 /* Speaker names stay out of message text so copying and replaying preserve the original content. */
 #log > .you { width: fit-content; max-width: min(85%, 660px); margin-left: auto;
-  margin-right: max(0px, calc((100% - 760px) / 2)); padding: 13px 17px;
-  background: color-mix(in srgb, var(--violet) 11%, var(--raised));
-  border-color: color-mix(in srgb, var(--violet) 35%, var(--hair)); border-radius: 19px 19px 6px 19px; }
+  margin-right: max(0px, calc((100% - 760px) / 2)); padding: 14px 18px;
+  background: color-mix(in srgb, var(--accent) 9%, var(--raised)); border-color: transparent;
+  border-radius: 24px 24px 8px 24px; box-shadow: var(--neo-small); }
 .you[data-speaker]::before, .say[data-speaker]::before { content: attr(data-speaker); display: block;
   margin-bottom: 8px; font: 600 11px/1.5 var(--sans); letter-spacing: .025em; white-space: normal; }
-.you[data-speaker]::before { color: var(--violet); text-align: right; }
+.you[data-speaker]::before { color: var(--accent); text-align: right; }
 .say[data-speaker]::before { color: var(--muted); padding-right: 30px; }
-#log .say[data-speaker] { position: relative; padding: 15px 18px; background: var(--raised);
-  border: 1px solid var(--hair); border-radius: 6px 19px 19px 19px; box-shadow: var(--neo-small); }
-#log .say[data-speaker] > .copy-all { position: absolute; top: 14px; right: 12px; float: none; }
+#log .say[data-speaker] { position: relative; padding: 20px 22px; background: var(--raised);
+  border: 1px solid transparent; border-radius: 8px 26px 26px 26px; box-shadow: var(--neo-raised); }
+#log .say[data-speaker] > .copy-all { position: absolute; top: 16px; right: 16px; float: none; }
 #log > .you.has-attachments { background: none; padding: 0; border: 0; box-shadow: none; }
-.you.has-attachments > .text { background: color-mix(in srgb, var(--violet) 11%, var(--raised));
-  border-color: color-mix(in srgb, var(--violet) 35%, var(--hair)); border-radius: 19px 19px 6px 19px;
-  box-shadow: var(--neo-small); }
+.you.has-attachments > .text { background: color-mix(in srgb, var(--accent) 9%, var(--raised));
+  border-color: transparent; border-radius: 24px 24px 8px 24px; box-shadow: var(--neo-small); }
 .you.has-attachments::before { margin-bottom: 0; }
-@media (max-width: 600px) {
-  #log > .you { max-width: 90%; padding: 12px 14px; }
-  #log .say[data-speaker] { padding: 13px 14px; }
-  #log > .you.has-attachments { padding: 0; }
+
+@media (max-width: 1000px) {
+  #app { padding: 12px; gap: 12px; }
+  #app #side { inset: 12px auto 12px 12px; width: min(300px, calc(100vw - 24px));
+    transform: translateX(calc(-100% - 24px)); }
+  #app.nav #side { transform: none; box-shadow: var(--neo-raised); }
 }
+@media (max-width: 600px) {
+  #app { padding: 8px; gap: 8px; }
+  #head { min-height: 60px; padding: 8px 6px 12px; }
+  #head h1 { font-size: 16px; }
+  #dock { padding-left: 14px; padding-right: 14px; }
+  #composer { padding: 14px 10px 9px 14px; border-radius: 23px; }
+  #log > .you { max-width: 90%; padding: 12px 14px; }
+  #log .say[data-speaker] { padding: 15px; }
+  #log > .you.has-attachments { padding: 0; }
+  .folder-body { display: flex; }
+  .folder-picker .folder-heading { padding: 15px; gap: 10px; }
+  .folder-heading h2 { font-size: 18px; }
+  .folder-heading p { display: none; }
+  .folder-picker .folder-actions { padding: 12px 14px; }
+}
+@media (pointer: coarse) {
+  #side .proj-head { min-height: 42px; }
+  #side .proj-head .sidebar-dropdown, #side .proj-head .tools .icon { width: 28px; height: 28px; }
+}
+/* High contrast needs actual edges; the operating system is free to remove every shadow. */
 @media (forced-colors: active) {
-  #log > .you, #log .say[data-speaker], .you.has-attachments > .text {
-    box-shadow: none; border-color: CanvasText;
+  #side, .btn, .chip, #composer, .setup-tile, .folder-mark, .folder-list, .new, .you, #log .say[data-speaker] {
+    box-shadow: none; border: 1px solid ButtonText;
   }
+  #log > .you, .you.has-attachments > .text { border-color: CanvasText; box-shadow: none; }
+  .folder-entry:focus-visible, button:focus-visible { outline: 2px solid Highlight; }
 }

@@ -168,10 +168,6 @@ svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-widt
              padding: 0 0 0 8px; background: var(--side); border-radius: 6px; cursor: default;
              font-size: 11.5px; font-weight: 500; color: var(--faint); }
 .side-head:hover { color: var(--muted); }
-.side-head > .i { width: 11px; height: 11px; flex: none; transform: rotate(90deg); transition: transform .12s;
-                  opacity: 0; }
-.side-head:hover > .i, .side-head:focus-visible > .i, section.folded > .side-head > .i { opacity: 1; }
-section.folded > .side-head > .i { transform: none; }
 .side-head.stuck-top { box-shadow: 0 1px 0 var(--hair); border-radius: 0; }
 .side-head.stuck-bottom { box-shadow: 0 -1px 0 var(--hair); border-radius: 0; }
 .side-head h2 { margin: 0; font: inherit; flex: none; }
@@ -1931,3 +1927,24 @@ dialog .folder-actions { flex: none; margin-top: 0; padding: 16px 22px; border-t
   .folder-tools { flex-wrap: wrap; }
   .folder-search { flex-basis: 140px; }
 }
+
+
+/* The dropdown stays visible even without hover, so touch and keyboard users can find it. */
+.sidebar-dropdown { display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 24px; height: 24px; border-radius: 7px; color: var(--soft); border: 1px solid var(--hair);
+  background: var(--raised); box-shadow: var(--neo-small); }
+.sidebar-dropdown:hover { color: var(--ink); border-color: var(--muted); }
+.sidebar-dropdown:active { box-shadow: var(--neo-inset); }
+.sidebar-dropdown .i { width: 12px; height: 12px; transition: transform .12s ease; }
+.sidebar-dropdown[aria-expanded="true"] .i { transform: rotate(90deg); }
+.side-head .section-toggle { width: 22px; height: 22px; margin-left: 3px; }
+.proj-head .project-toggle { margin-left: auto; }
+.proj-head:has(.project-toggle) .tools { margin-left: 4px; }
+.project-conversations { margin: 4px 0 8px 11px; padding-left: 5px; border-left: 1px solid var(--hair); }
+@media (pointer: coarse) { .sidebar-dropdown { width: 28px; height: 28px; } }
+@media (prefers-reduced-motion: reduce) { .sidebar-dropdown .i { transition: none; } }
+/* Reserve action space before hover so the disclosure never moves under the pointer. */
+.proj-head:has(.project-toggle) .tools { display: flex; visibility: hidden; }
+.proj-head:has(.project-toggle):is(:hover, :focus-within) .tools,
+.proj-head:has(.project-toggle) .tools:has(.open) { visibility: visible; }
+@media (hover: none) { .proj-head:has(.project-toggle) .tools { visibility: visible; } }

@@ -3396,10 +3396,12 @@ function drawConversationDot() {
   if (view.sectionsFolded.has("conversations")) addFoldedDot(label, view.overview?.no_project?.sessions || []);
 }
 
+const projectConversationsId = (path) => `project-conversations-${encodeURIComponent(path)}`;
+
 function projectHead(p, open, browse = false) {
   const head = el("div", "proj-head");
-  head.setAttribute("role", "button");
-  head.tabIndex = 0;
+  head.setAttribute("role", browse ? "button" : "group");
+  head.tabIndex = browse ? 0 : -1;
   head.title = short(p.path) + (p.missing ? " (this folder is gone)" : "");
   const tools = el("span", "tools");
   const tool = (name, label, action) => {
@@ -3422,7 +3424,20 @@ function projectHead(p, open, browse = false) {
   // a closed folder for a folded project, an open one for a project whose conversations show
   const mark = icon(open ? "folderOpen" : "folder");
   mark.classList.add("fold-mark");
-  head.append(mark, el("span", "name", p.name), tools);
+  head.append(mark, el("span", "name", p.name));
+  let dropdown;
+  if (!browse) {
+    dropdown = el("button", "sidebar-dropdown project-toggle");
+    dropdown.type = "button";
+    dropdown.dataset.project = p.path;
+    dropdown.title = `${open ? "Collapse" : "Expand"} conversations in ${p.name}`;
+    dropdown.setAttribute("aria-label", dropdown.title);
+    dropdown.setAttribute("aria-expanded", String(open));
+    dropdown.setAttribute("aria-controls", projectConversationsId(p.path));
+    dropdown.append(icon("chev"));
+    head.append(dropdown);
+  }
+  head.append(tools);
   if (browse) {
     head.classList.add("row", "folder");
     head.classList.toggle("current", open);
@@ -3434,6 +3449,15 @@ function projectHead(p, open, browse = false) {
     keep("folded", [...view.folded]);
     drawSessions();
   };
+  if (dropdown) {
+    dropdown.addEventListener("click", (event) => { event.stopPropagation(); fold(); });
+    dropdown.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      event.stopPropagation();
+      if ((event.key === "ArrowLeft") === open) fold();
+    });
+  }
   head.addEventListener("click", fold);
   head.addEventListener("contextmenu", (event) => {
     event.preventDefault();
@@ -3567,8 +3591,13 @@ function drawSessions() {
   const active = document.activeElement, root = $("sessions"), scroll = root.scrollTop;
   const focused = root.contains(active) ? active.closest?.(".row") : null;
   const menu = focused?.querySelector("[data-menu]")?.dataset.menu;
+  const project = active?.matches(".project-toggle") ? active.dataset.project : null;
   drawSessionLists();
-  if (menu) {
+  if (project !== null) {
+    const button = [...root.querySelectorAll(".project-toggle")].find((b) => b.dataset.project === project);
+    button?.focus({ preventScroll: true });
+    root.scrollTop = scroll;
+  } else if (menu) {
     const button = [...root.querySelectorAll("[data-menu]")].find((b) => b.dataset.menu === menu);
     const target = active.tagName === "BUTTON" ? button : button?.closest(".row");
     target?.focus({ preventScroll: true });
@@ -3636,8 +3665,11 @@ function drawSessionLists() {
   for (const p of shown) {
     const open = !view.folded.has(p.path);
     const box = el("section", "proj" + (open ? " open" : "") + (p.path === view.cwd ? " here" : ""));
-    box.append(projectHead(p, open));
-    if (open) appendSessions(box, p);
+    const conversations = el("div", "project-conversations");
+    conversations.id = projectConversationsId(p.path);
+    conversations.hidden = !open;
+    box.append(projectHead(p, open), conversations);
+    if (open) appendSessions(conversations, p);
     list.append(box);
   }
   if (!projects.length) list.append(el("div", "none", "No projects yet"));
@@ -3679,12 +3711,23 @@ function markStuck() {
 function setupSection(id) {
   const box = $(id), head = box.querySelector(".side-head"), root = $("sessions");
   head.before(el("div", "side-mark"));
-  head.querySelector("h2").after(icon("chev"));    // after the name, as a hint: the name keeps its place
-  head.setAttribute("role", "button");
-  head.tabIndex = 0;
+  const label = head.querySelector("h2");
+  const dropdown = el("button", "sidebar-dropdown section-toggle");
+  dropdown.type = "button";
+  dropdown.setAttribute("aria-controls", box.querySelector(":scope > div[id]").id);
+  dropdown.append(icon("chev"));
+  label.after(dropdown);
+  head.setAttribute("role", "group");
+  head.tabIndex = -1;
+  const update = (on) => {
+    dropdown.setAttribute("aria-expanded", String(!on));
+    dropdown.title = `${on ? "Expand" : "Collapse"} ${label.textContent}`;
+    dropdown.setAttribute("aria-label", dropdown.title);
+    head.setAttribute("aria-expanded", String(!on));
+  };
   const fold = (on) => {
     box.classList.toggle("folded", on);
-    head.setAttribute("aria-expanded", String(!on));
+    update(on);
     if (on) view.sectionsFolded.add(id); else view.sectionsFolded.delete(id);
     keep("sectionsFolded", [...view.sectionsFolded]);
     if (id === "conversations") drawConversationDot();
@@ -3699,12 +3742,24 @@ function setupSection(id) {
     } else fold(!box.classList.contains("folded"));
     markStuck();
   };
+  dropdown.addEventListener("click", (event) => {
+    event.stopPropagation();
+    fold(!box.classList.contains("folded"));
+    markStuck();
+  });
+  dropdown.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    event.stopPropagation();
+    fold(event.key === "ArrowLeft");
+    markStuck();
+  });
   head.addEventListener("click", (event) => { if (!event.target.closest(".side-tools")) act(); });
   head.addEventListener("keydown", (event) => {
     if ((event.key === "Enter" || event.key === " ") && event.target === head) { event.preventDefault(); act(); }
   });
   box.classList.toggle("folded", view.sectionsFolded.has(id));
-  head.setAttribute("aria-expanded", String(!view.sectionsFolded.has(id)));
+  update(view.sectionsFolded.has(id));
 }
 
 // Pinned sessions can appear both in their group and at the top of the sidebar.

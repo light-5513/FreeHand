@@ -134,10 +134,10 @@ svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-widt
 .desktop.mac dialog, .desktop.mac .pop, .desktop.mac #toasts, .desktop.mac #scrim { -webkit-app-region: no-drag; }
 .desktop.mac:has(dialog[open]) :is(#head, #drawer > header, .drag),
 .desktop.mac:has(body > .pop) :is(#head, #drawer > header, .drag) { -webkit-app-region: no-drag; }
-.brand { display: flex; align-items: center; justify-content: space-between; padding: 2px 0 12px 8px; }
-.brand-tools { display: flex; gap: 2px; }
-.logo { display: block; line-height: 0; }
-.logo img { height: 27px; width: auto; }
+.brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 2px 0 12px 8px; }
+.brand-tools { display: flex; gap: 2px; flex: none; }
+.logo { display: block; line-height: 0; min-width: 0; flex: 0 1 auto; }
+.logo img { height: 40px; width: auto; max-width: 100%; object-fit: contain; object-position: left; }
 #search.on { color: var(--ink); background: var(--press); }
 .find input { width: 100%; background: var(--raised); border: 1px solid var(--hair); padding: 5px 10px;
               font-size: 13px; border-radius: 8px; }

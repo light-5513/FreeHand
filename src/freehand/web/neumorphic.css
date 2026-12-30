@@ -23,7 +23,7 @@
   }
 }
 
-#side { box-shadow: none; z-index: 1;
+#side { box-shadow: none;
   --neo-small: 1px 2px 4px color-mix(in srgb, var(--neo-shade) 60%, transparent),
     -1px -1px 3px color-mix(in srgb, var(--neo-light) 60%, transparent);
   --neo-inset: inset 1px 1px 3px var(--neo-shade), inset -1px -1px 3px var(--neo-light); }

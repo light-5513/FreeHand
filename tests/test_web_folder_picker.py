@@ -259,3 +259,52 @@ def test_welcome_open_folder_action(page):
     page.wait_for("dialog.classList.contains('folder-picker') && dialog.open")
     click(page, ".folder-close")
     page.wait_for("!dialog.open")
+
+
+def test_edited_path_cannot_select_or_create_in_the_previous_folder(page, tmp_path):
+    target = tmp_path / "Other project"
+    target.mkdir()
+    click(page, "#add-project")
+    page.wait_for("!dialog.querySelector('.folder-new').disabled")
+    click(page, ".folder-new")
+    page.eval("dialog.querySelector('.folder-path input').select()")
+    page.call("Input.insertText", {"text": str(target)})
+    assert page.eval("dialog.querySelector('.folder-actions .ink').disabled")
+    assert page.eval("dialog.querySelector('.folder-new').disabled && dialog.querySelector('.folder-create').hidden")
+    assert page.eval("dialog.querySelector('.folder-selected').title") != str(tmp_path)
+    key(page, "Enter")
+    page.wait_for("!dialog.querySelector('.folder-actions .ink').disabled")
+    assert page.eval("dialog.querySelector('.folder-selected').title") == str(target)
+    click(page, ".folder-actions .ink")
+    page.wait_for("!dialog.open && view.cwd === " + json.dumps(str(target)))
+
+
+def test_delayed_listing_does_not_overwrite_a_path_being_typed(page):
+    hold_requests(page, "path.startsWith('/api/folders?')")
+    click(page, "#add-project")
+    page.wait_for("held.length === 1")
+    page.eval("dialog.querySelector('.folder-path input').select()")
+    page.call("Input.insertText", {"text": "unfinished path"})
+    page.eval("held[0].resume()")
+    assert page.eval("dialog.querySelector('.folder-path input').value") == "unfinished path"
+    assert page.eval("dialog.querySelector('.folder-actions .ink').disabled")
+    assert page.eval("!dialog.querySelector('.folder-list').hasAttribute('aria-busy')")
+    click(page, ".folder-path button")
+    page.wait_for("held.length === 2")
+    page.eval("held[1].resume()")
+    page.wait_for("dialog.querySelector('.folder-status').classList.contains('error')")
+    assert page.eval("dialog.querySelector('.folder-actions .ink').disabled")
+
+
+def test_select_folder_waits_for_creation_before_choosing_the_new_directory(page, tmp_path):
+    hold_requests(page, "path === '/api/folders' && body")
+    click(page, "#add-project")
+    page.wait_for("!dialog.querySelector('.folder-new').disabled")
+    click(page, ".folder-new")
+    page.call("Input.insertText", {"text": "New project"})
+    key(page, "Enter")
+    page.wait_for("held.length === 1")
+    assert page.eval("dialog.querySelector('.folder-actions .ink').disabled")
+    page.eval("held[0].resume()")
+    page.wait_for("!dialog.querySelector('.folder-actions .ink').disabled")
+    assert page.eval("dialog.querySelector('.folder-selected').title") == str(tmp_path / "New project")

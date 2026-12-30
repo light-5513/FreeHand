@@ -721,6 +721,7 @@ function pickProjectFolder() {
     const path = el("input"), go = el("button", "btn", "Go");
     path.type = "text";
     path.setAttribute("aria-label", "Folder path");
+    path.required = true;
     path.autocomplete = "off";
     path.spellcheck = false;
     form.append(path, go);
@@ -733,8 +734,6 @@ function pickProjectFolder() {
     const newFolder = el("button", "btn folder-new", "New folder");
     newFolder.prepend(icon("plus"));
     newFolder.type = "button";
-    newFolder.disabled = true;
-    newFolder.setAttribute("aria-expanded", "false");
     tools.append(search, newFolder);
     const createForm = el("form", "folder-create");
     createForm.hidden = true;
@@ -759,39 +758,58 @@ function pickProjectFolder() {
     list.tabIndex = 0;
     const hint = el("p", "folder-keyboard", "↑ ↓ Move · Enter Open");
     const actions = el("footer", "row folder-actions"), selected = el("div", "folder-selected");
-    selected.append(icon("folder"), el("span", "", "Choose a folder to continue"));
+    selected.append(icon("folder"), el("span"));
     const cancel = el("button", "btn", "Cancel"), select = el("button", "btn ink", "Select folder");
     cancel.type = select.type = "button";
-    select.disabled = true;
     actions.append(selected, cancel, select);
     browser.append(shortcuts, breadcrumbs, form, tools, createForm, status, list, hint);
     body.append(places, browser);
     box.append(header, body, actions);
     let current = "", load = 0, timer, creating = false;
     const active = () => box.open && box.contains(list);
-    const hideCreate = () => {
-      createForm.hidden = true;
-      newFolder.setAttribute("aria-expanded", "false");
+    const updateActions = () => {
+      filter.disabled = !current || creating;
+      newFolder.disabled = filter.disabled || list.hasAttribute("aria-busy");
+      select.disabled = newFolder.disabled || !createForm.hidden;
+    };
+    const showCreate = (show) => {
+      createForm.hidden = !show;
+      newFolder.setAttribute("aria-expanded", String(show));
       createError.textContent = "";
+      updateActions();
+      if (show) { name.value = ""; name.focus(); }
+    };
+    const setLocation = (folder) => {
+      current = folder;
+      selected.title = folder;
+      selected.lastChild.textContent = folder || "Choose a folder to continue";
+    };
+    // Editing the path invalidates the previous choice, including requests already in flight.
+    const reset = (filtering = false) => {
+      clearTimeout(timer);
+      ++load;
+      list.replaceChildren();
+      list.removeAttribute("aria-busy");
+      status.classList.remove("error");
+      if (!filtering) {
+        setLocation("");
+        filter.value = "";
+        showCreate(false);
+      }
     };
     const navigate = async (target, filtering = false) => {
-      clearTimeout(timer);
-      if (!filtering) { filter.value = ""; hideCreate(); }
-      const request = ++load;
       const focusList = list.contains(document.activeElement);
-      select.disabled = newFolder.disabled = true;
+      reset(filtering);
+      const request = load;
       status.textContent = "Loading folders…";
-      status.classList.remove("error");
-      list.replaceChildren();
       list.setAttribute("aria-busy", "true");
+      updateActions();
       try {
         const query = new URLSearchParams({ path: target || "", q: filter.value });
         const data = await api(`/api/folders?${query}`);
         if (request !== load || !active()) return;
-        current = data.path;
+        setLocation(data.path);
         path.value = current;
-        selected.lastChild.textContent = current;
-        selected.title = current;
         shortcuts.replaceChildren();
         const shortcut = (label, target, disabled = false) => {
           const button = el("button", "btn", label);
@@ -822,7 +840,7 @@ function pickProjectFolder() {
           list.append(button);
         }
         status.textContent = data.truncated ? "Showing the first 500 folders. Use the filter to find more."
-          : data.folders.length ? `${data.folders.length} folders · Select this folder or open one below`
+          : data.folders.length ? `${plural(data.folders.length, "folder")} · Select this folder or open one below`
           : filter.value ? "No matching folders." : "No subfolders. You can select this folder.";
         if (!data.folders.length) {
           const empty = el("div", "folder-empty");
@@ -831,18 +849,20 @@ function pickProjectFolder() {
             el("span", "", filter.value ? "Try a different folder name." : "Select this folder or create a new one."));
           list.append(empty);
         }
-        select.disabled = false;
-        newFolder.disabled = creating;
         list.scrollTop = 0;
         if (focusList) list.focus();
         if (breadcrumbs.lastElementChild) breadcrumbs.lastElementChild.scrollIntoView({ block: "nearest" });
       } catch (err) {
         if (request === load && active()) {
+          setLocation("");
           status.textContent = err.message;
           status.classList.add("error");
         }
       } finally {
-        if (request === load) list.removeAttribute("aria-busy");
+        if (request === load) {
+          list.removeAttribute("aria-busy");
+          updateActions();
+        }
       }
     };
     for (const project of (view.overview?.projects || []).filter(p => !p.missing).slice(0, 6)) {
@@ -856,19 +876,15 @@ function pickProjectFolder() {
       places.append(button);
     }
     places.append(el("p", "folder-private", "Local folders only. Selecting a project does not upload its files."));
-    newFolder.addEventListener("click", () => {
-      const show = createForm.hidden;
-      createForm.hidden = !show;
-      newFolder.setAttribute("aria-expanded", String(show));
-      if (show) { name.value = ""; createError.textContent = ""; name.focus(); }
-    });
-    dismiss.addEventListener("click", () => { hideCreate(); newFolder.focus(); });
+    newFolder.addEventListener("click", () => showCreate(createForm.hidden));
+    dismiss.addEventListener("click", () => { showCreate(false); newFolder.focus(); });
     createForm.addEventListener("submit", async (event) => {
       event.preventDefault();
-      if (creating || newFolder.disabled) return;
+      if (createForm.hidden || newFolder.disabled) return;
       const request = load;
       creating = true;
-      create.disabled = name.disabled = newFolder.disabled = true;
+      create.disabled = name.disabled = dismiss.disabled = true;
+      updateActions();
       createError.textContent = "";
       try {
         const made = await api("/api/folders", { path: current, name: name.value });
@@ -877,8 +893,8 @@ function pickProjectFolder() {
         if (request === load && active()) createError.textContent = err.message;
       } finally {
         creating = false;
-        create.disabled = name.disabled = false;
-        if (active()) newFolder.disabled = select.disabled;
+        create.disabled = name.disabled = dismiss.disabled = false;
+        updateActions();
       }
     });
     list.addEventListener("keydown", (event) => {
@@ -890,11 +906,15 @@ function pickProjectFolder() {
         : event.key === "ArrowDown" ? Math.min(at + 1, buttons.length - 1) : Math.max(at - 1, 0);
       buttons[next].focus();
     });
+    path.addEventListener("input", () => {
+      reset();
+      status.textContent = "Press Enter or Go to open this path.";
+    });
     form.addEventListener("submit", (event) => { event.preventDefault(); navigate(path.value); });
     filter.addEventListener("input", () => {
-      clearTimeout(timer);
-      ++load;                                        // A result for the previous filter must not replace this one.
-      select.disabled = newFolder.disabled = true;
+      reset(true);
+      list.setAttribute("aria-busy", "true");
+      updateActions();
       timer = setTimeout(() => { if (active()) navigate(current, true); }, 150);
     });
     cancel.addEventListener("click", () => done(null));

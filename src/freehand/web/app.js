@@ -1469,6 +1469,9 @@ function sentFileList(files, remove) {
 const IMAGE_ONLY_TEXT = "(see the image)";
 function userNode(ev) {
   const node = el("div", "you" + (ev.queued ? " queued" : ""));
+  node.dataset.speaker = "You";
+  node.setAttribute("role", "group");
+  node.setAttribute("aria-label", "Your message");
   if (ev.queued) node.append(el("span", "tag", "Sent while the model worked"));
   const message = splitMessageFiles(ev.text);
   const hasImages = ev.pics?.length || ev.pictures?.length || ev.images;
@@ -1865,7 +1868,14 @@ function fillSay(node, text) {
   node.prepend(button);
   return node;
 }
-const sayNode = (text, cls = "say") => fillSay(el("div", cls), text);
+function responseNode(cls = "say") {
+  const node = el("div", cls);
+  node.dataset.speaker = "Freehand · AI";
+  node.setAttribute("role", "group");
+  node.setAttribute("aria-label", "Freehand response");
+  return node;
+}
+const sayNode = (text, cls = "say") => fillSay(responseNode(cls), text);
 
 function clockTime(ms) {
   const d = new Date(ms);
@@ -2058,7 +2068,7 @@ function showEvent(ev) {
     case "text":
       if (!view.text) {
         endGroup();
-        const node = add(el("div", "say"));
+        const node = add(responseNode());
         view.text = paced(node, (raw) => renderMarkdown(node, raw), () => fillSay(node, node.dataset.raw));
         view.callNodes?.add(node);
         if (!view.replaying) freshly(node);           // it comes in softly, then grows as it is written

@@ -88,3 +88,32 @@ dialog.settings .unit { border-radius: 15px; }
   }
   .folder-entry:focus-visible, button:focus-visible { outline: 2px solid Highlight; }
 }
+
+
+/* Speaker names stay out of message text so copying and replaying preserve the original content. */
+#log > .you { width: fit-content; max-width: min(85%, 660px); margin-left: auto;
+  margin-right: max(0px, calc((100% - 760px) / 2)); padding: 13px 17px;
+  background: color-mix(in srgb, var(--violet) 11%, var(--raised));
+  border-color: color-mix(in srgb, var(--violet) 35%, var(--hair)); border-radius: 19px 19px 6px 19px; }
+.you[data-speaker]::before, .say[data-speaker]::before { content: attr(data-speaker); display: block;
+  margin-bottom: 8px; font: 600 11px/1.5 var(--sans); letter-spacing: .025em; white-space: normal; }
+.you[data-speaker]::before { color: var(--violet); text-align: right; }
+.say[data-speaker]::before { color: var(--muted); padding-right: 30px; }
+#log .say[data-speaker] { position: relative; padding: 15px 18px; background: var(--raised);
+  border: 1px solid var(--hair); border-radius: 6px 19px 19px 19px; box-shadow: var(--neo-small); }
+#log .say[data-speaker] > .copy-all { position: absolute; top: 14px; right: 12px; float: none; }
+#log > .you.has-attachments { background: none; padding: 0; border: 0; box-shadow: none; }
+.you.has-attachments > .text { background: color-mix(in srgb, var(--violet) 11%, var(--raised));
+  border-color: color-mix(in srgb, var(--violet) 35%, var(--hair)); border-radius: 19px 19px 6px 19px;
+  box-shadow: var(--neo-small); }
+.you.has-attachments::before { margin-bottom: 0; }
+@media (max-width: 600px) {
+  #log > .you { max-width: 90%; padding: 12px 14px; }
+  #log .say[data-speaker] { padding: 13px 14px; }
+  #log > .you.has-attachments { padding: 0; }
+}
+@media (forced-colors: active) {
+  #log > .you, #log .say[data-speaker], .you.has-attachments > .text {
+    box-shadow: none; border-color: CanvasText;
+  }
+}

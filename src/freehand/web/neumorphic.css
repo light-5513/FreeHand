@@ -185,6 +185,16 @@ dialog.folder-picker { width: min(760px, calc(100vw - 32px)); border-radius: 28p
   .folder-heading p { display: none; }
   .folder-picker .folder-actions { padding: 12px 14px; }
 }
+/* Keep at least one project row accessible below the three sticky headings in landscape. */
+@media (max-height: 600px) {
+  #side { padding-block: 10px; gap: 4px; overflow-y: auto; overflow-x: hidden; }
+  #side .brand { padding: 0; }
+  .primary-nav { gap: 2px; margin-bottom: 4px; }
+  .primary-nav :is(.new, .nav-action) { padding-block: 5px; min-height: 32px; }
+  #sessions { min-height: 140px; }
+  .side-foot { margin-top: 0; padding: 6px; }
+  .side-foot #settings { padding-block: 5px; }
+}
 @media (pointer: coarse) {
   #side .proj-head { min-height: 42px; }
   #side .proj-head .sidebar-dropdown, #side .proj-head .tools .icon { width: 28px; height: 28px; }

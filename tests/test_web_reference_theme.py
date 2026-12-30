@@ -64,3 +64,30 @@ def test_reference_preview_with_projects_and_chat(page, tmp_path):
     conversation(page)
     assert page.eval("log.querySelector('.say').getBoundingClientRect().right <= innerWidth")
     review_screenshots(page, "reference-workspace-chat")
+
+
+def test_landscape_sidebar_keeps_projects_reachable(page):
+    page.set_viewport(740, 360)
+    click(page, "#menu")
+    click(page, "#add-project")
+    page.wait_for("dialog.open && !dialog.querySelector('.folder-new').disabled")
+    click(page, ".folder-close")
+    click(page, ".project-toggle")
+    assert page.eval("document.querySelector('.project-conversations').hidden")
+    click(page, "#settings")
+    page.wait_for("dialog.open")
+
+
+def test_wide_drawer_preserves_the_chat_width_including_panel_gaps(page):
+    page.set_viewport(1440, 900)
+    page.eval("document.querySelector('.resize-side').focus()")
+    key(page, "End")
+    page.eval("openDrawer('test', 'Details', [], []); document.querySelector('.resize-drawer').focus()")
+    key(page, "End")
+    for width in [1440, 1200, 820, 761]:
+        page.set_viewport(width, 720)
+        assert page.eval("document.querySelector('main').offsetWidth") >= 350
+        assert page.eval("$('drawer').offsetWidth >= 340 && $('drawer').getBoundingClientRect().right <= innerWidth")
+    page.set_viewport(1440, 900)
+    click(page, "#hide-side")
+    assert page.eval("document.querySelector('main').offsetWidth") >= 350

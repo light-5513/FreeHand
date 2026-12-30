@@ -1110,13 +1110,12 @@ a, .file-open { color: var(--link); }
 .resize-handle:focus-visible { outline: none; }
 body.resizing { cursor: col-resize; user-select: none; }
 #app { grid-template-columns: var(--sidebar-width) minmax(0, 1fr); }
-#app.drawer { grid-template-columns: var(--sidebar-width) minmax(0, 1fr)
-  minmax(340px, min(var(--drawer-width), calc(100vw - var(--sidebar-width) - 350px))); }
-#app.noside.drawer { grid-template-columns: minmax(0, 1fr)
-  minmax(340px, min(var(--drawer-width), calc(100vw - 350px))); }
+/* Grid distributes the space left after padding, gutters and the optional sidebar, unlike a viewport cap. */
+#app.drawer { --chat-and-drawer: minmax(350px, 1fr) minmax(340px, var(--drawer-width));
+  grid-template-columns: var(--sidebar-width) var(--chat-and-drawer); }
+#app.noside.drawer { grid-template-columns: var(--chat-and-drawer); }
 @media (max-width: 1320px) {
-  #app.drawer, #app.noside.drawer { grid-template-columns: minmax(0, 1fr)
-    minmax(340px, min(var(--drawer-width), calc(100vw - 350px))); }
+  #app.drawer, #app.noside.drawer { grid-template-columns: var(--chat-and-drawer); }
   #app.drawer .resize-side { display: none; }
 }
 @media (max-width: 760px) {

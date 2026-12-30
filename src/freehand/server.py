@@ -113,7 +113,23 @@ def browse_folders(cwd: Path, raw: str = "", q: str = "") -> dict[str, Any]:
         roots = [Path(f"{letter}:/") for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ" if Path(f"{letter}:/").is_dir()]
     return {"path": str(path), "parent": str(path.parent) if path.parent != path else None,
             "home": str(Path.home()), "roots": [str(root) for root in roots],
+            "breadcrumbs": [{"name": part.name or part.anchor, "path": str(part)}
+                            for part in [*reversed(path.parents), path]],
             "folders": listed[:FOLDERS_MAX], "truncated": len(listed) > FOLDERS_MAX}
+
+
+def create_project_folder(parent: Path, name: Any) -> dict[str, str]:
+    if (not isinstance(name, str) or not name.strip() or name.strip() in (".", "..")
+            or any(ord(ch) < 32 or ch in '/\\:*?"<>|' for ch in name)):
+        raise ApiError(400, "Enter a folder name, not a path. Avoid special characters such as / or \\.")
+    path = parent / name.strip()
+    try:
+        path.mkdir()
+    except FileExistsError:
+        raise ApiError(409, "A file or folder with this name already exists. Choose another name.") from None
+    except (OSError, ValueError):
+        raise ApiError(400, "This folder could not be created. Check the name and your permissions.") from None
+    return {"path": str(path)}
 
 
 # A reply may point at a document, not launch a program. Unknown types can still be revealed or downloaded.
@@ -1240,6 +1256,8 @@ class Handler(BaseHTTPRequestHandler):
             return {"ok": True}
         if parts == ["api", "sessions"]:
             return {"id": hub.create(hub.location(data), data.get("worktree")).dir.name}
+        if parts == ["api", "folders"]:
+            return create_project_folder(hub.folder(data.get("path")), data.get("name"))
         if parts == ["api", "projects"]:
             return {"path": hub.list_project(data.get("path"), not data.get("remove"))}
         if parts == ["api", "settings"]:

@@ -7,7 +7,7 @@ from urllib.parse import urlencode
 
 import pytest
 
-from browser_ui import click, key
+from browser_ui import click, key, review_screenshots
 from freehand import server, session
 import test_server
 import test_web_timeline as timeline
@@ -110,7 +110,7 @@ def test_browser_folder_picker_manual_path_error_recovery_and_mobile(page, tmp_p
     click(page, ".folder-shortcuts button:first-child")
     page.wait_for("!dialog.querySelector('.row .ink').disabled")
     assert page.eval("dialog.querySelector('.folder-path input').value") == str(tmp_path.parent)
-    click(page, ".folder-picker .row button:first-child")
+    click(page, ".folder-actions > button:not(.ink)")
     page.wait_for("!dialog.open")
     assert page.eval("view.cwd") == str(tmp_path)
 
@@ -142,6 +142,120 @@ def test_browser_folder_navigation_ignores_out_of_order_results(page, tmp_path):
     page.eval("held[0].resume()")
     page.wait_for("dialog.querySelector('.folder-path input').value === " + json.dumps(data["path"]))
     assert page.eval("dialog.querySelector('.row .ink').disabled") is False
-    click(page, ".folder-picker .row button:first-child")
+    click(page, ".folder-actions > button:not(.ink)")
     page.wait_for("!dialog.open")
     assert page.eval("view.cwd") == str(tmp_path)
+
+
+def test_folder_breadcrumbs_include_root_and_current(client, tmp_path):
+    data = client.request("/api/folders")[1]
+    assert data["breadcrumbs"][0] == {"name": tmp_path.anchor, "path": tmp_path.anchor}
+    assert data["breadcrumbs"][-1] == {"name": tmp_path.name, "path": str(tmp_path)}
+    assert data["breadcrumbs"][-2]["path"] == str(tmp_path.parent)
+
+
+def test_create_folder_requires_auth_and_never_overwrites_files(client, tmp_path):
+    body = {"path": str(tmp_path), "name": "New project 项目"}
+    assert client.request("/api/folders", body, token=False)[0] == 403
+    assert client.request("/api/folders", body, headers={"Origin": "https://example.invalid"})[0] == 403
+    assert not (tmp_path / body["name"]).exists()
+    assert client.request("/api/folders", body) == (200, {"path": str(tmp_path / body["name"])})
+    assert (tmp_path / body["name"]).is_dir()
+    assert client.request("/api/folders", body)[0] == 409
+    (tmp_path / "keep.txt").write_text("keep this", encoding="utf-8")
+    assert client.request("/api/folders", {"name": "keep.txt"})[0] == 409
+    assert (tmp_path / "keep.txt").read_text(encoding="utf-8") == "keep this"
+    assert not session.all_sessions()
+
+
+@pytest.mark.parametrize("name", [None, 1, "", "  ", ".", "..", "../escape", "a/b", "a\\b", "C:drive", "bad\x00"])
+def test_create_folder_rejects_paths_and_invalid_names(client, tmp_path, name):
+    before = sorted(p.name for p in tmp_path.iterdir())
+    assert client.request("/api/folders", {"name": name})[0] == 400
+    assert sorted(p.name for p in tmp_path.iterdir()) == before
+
+
+def test_create_folder_permission_error(tmp_path, monkeypatch):
+    def denied(*args, **kwargs):
+        raise PermissionError("OS details stay private")
+    monkeypatch.setattr(Path, "mkdir", denied)
+    with pytest.raises(server.ApiError) as error:
+        server.create_project_folder(tmp_path, "Project")
+    assert error.value.status == 400 and "permissions" in str(error.value)
+    assert "OS details" not in str(error.value)
+
+
+def test_browser_breadcrumbs_keyboard_and_quick_access(page, tmp_path):
+    child = tmp_path / "Alpha"
+    child.mkdir()
+    (tmp_path / "Beta").mkdir()
+    click(page, "#add-project")
+    page.wait_for("Boolean(dialog.querySelector('.folder-entry'))")
+    assert page.eval("dialog.querySelector('.folder-breadcrumbs [aria-current]').title") == str(tmp_path)
+    assert page.eval("dialog.querySelectorAll('.folder-place').length") >= 1
+    page.eval("dialog.querySelector('.folder-list').focus()")
+    key(page, "ArrowDown")
+    assert page.eval("document.activeElement.textContent") == "Alpha"
+    key(page, "ArrowDown")
+    assert page.eval("document.activeElement.textContent") == "Beta"
+    key(page, "Home")
+    key(page, "Enter")
+    page.wait_for("dialog.querySelector('.folder-path input').value === " + json.dumps(str(child)))
+    assert page.eval("document.activeElement.className") == "folder-list"
+    page.eval("[...dialog.querySelectorAll('.folder-breadcrumbs button')]"
+              ".find(b => b.title === " + json.dumps(str(tmp_path)) + ").click()")
+    page.wait_for("dialog.querySelectorAll('.folder-entry').length >= 2")
+    click(page, ".folder-place")
+    page.wait_for("dialog.querySelector('.folder-path input').value === " + json.dumps(str(tmp_path)))
+    click(page, ".folder-close")
+    page.wait_for("!dialog.open")
+    assert page.eval("view.cwd") == str(tmp_path)
+
+
+def test_browser_creates_folder_inline_and_recovers_from_duplicate_name(page, tmp_path):
+    (tmp_path / "Existing").mkdir()
+    click(page, "#add-project")
+    page.wait_for("!dialog.querySelector('.folder-new').disabled")
+    click(page, ".folder-new")
+    assert page.eval("document.activeElement.getAttribute('aria-label')") == "New folder name"
+    page.call("Input.insertText", {"text": "Existing"})
+    key(page, "Enter")
+    page.wait_for("dialog.querySelector('.folder-create-error').textContent.includes('already exists')")
+    assert page.eval("dialog.querySelector('.folder-create').hidden") is False
+    page.eval("dialog.querySelector('[aria-label=\"New folder name\"]').value = 'My new project'; "
+              "dialog.querySelector('.folder-create').requestSubmit()")
+    made = tmp_path / "My new project"
+    page.wait_for("dialog.querySelector('.folder-path input').value === " + json.dumps(str(made)))
+    assert made.is_dir()
+    assert page.eval("dialog.querySelector('.folder-create').hidden")
+    assert page.eval("dialog.querySelector('.folder-selected').title") == str(made)
+    click(page, ".folder-actions .ink")
+    page.wait_for("!dialog.open && view.cwd === " + json.dumps(str(made)))
+    assert not session.all_sessions()
+
+
+def test_browser_folder_polish_is_responsive_in_both_themes(page, tmp_path):
+    (tmp_path / ("A long folder name " * 8)).mkdir()
+    click(page, "#add-project")
+    page.wait_for("!dialog.querySelector('.folder-new').disabled")
+    click(page, ".folder-new")
+    for width, height in [(1440, 900), (390, 740), (320, 620), (700, 420)]:
+        page.set_viewport(width, height)
+        assert page.eval("dialog.scrollWidth === dialog.clientWidth && "
+                         "dialog.getBoundingClientRect().left >= 0 && "
+                         "dialog.getBoundingClientRect().bottom <= innerHeight")
+        assert page.eval("dialog.querySelector('.folder-actions').getBoundingClientRect().bottom <= innerHeight")
+        review_screenshots(page, f"folder-picker-{width}")
+    click(page, "[aria-label='Cancel new folder']")
+    assert page.eval("dialog.querySelector('.folder-create').hidden")
+    click(page, ".folder-close")
+    page.wait_for("!dialog.open")
+
+
+def test_welcome_open_folder_action(page):
+    page.eval("view.overview.ready = true; clearSession()")
+    page.wait_for("Boolean(document.querySelector('.welcome-open'))")
+    click(page, ".welcome-open")
+    page.wait_for("dialog.classList.contains('folder-picker') && dialog.open")
+    click(page, ".folder-close")
+    page.wait_for("!dialog.open")

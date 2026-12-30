@@ -23,13 +23,17 @@
   }
 }
 
-#side { box-shadow: 5px 0 18px color-mix(in srgb, var(--neo-shade) 45%, transparent); z-index: 1; }
+#side { box-shadow: none; z-index: 1;
+  --neo-small: 1px 2px 4px color-mix(in srgb, var(--neo-shade) 60%, transparent),
+    -1px -1px 3px color-mix(in srgb, var(--neo-light) 60%, transparent);
+  --neo-inset: inset 1px 1px 3px var(--neo-shade), inset -1px -1px 3px var(--neo-light); }
 .primary-nav { gap: 8px; }
 .primary-nav .new { background: var(--raised); box-shadow: var(--neo-small); border-radius: 12px; }
 .primary-nav .new:active, .primary-nav .nav-action[aria-current="page"] { box-shadow: var(--neo-inset); }
 .primary-nav .nav-action { border-radius: 12px; }
 .primary-nav .nav-action:hover { box-shadow: var(--neo-inset); }
-#sessions .row.current, .proj.here > .proj-head { box-shadow: var(--neo-inset); background: var(--raised); }
+#side #sessions .row.current { box-shadow: none;
+  background: color-mix(in srgb, var(--violet) 8%, var(--side)); }
 #head { border-bottom: 1px solid var(--hair); }
 
 .btn { background: var(--raised); border-radius: 11px; box-shadow: var(--neo-small); }
@@ -80,6 +84,43 @@ dialog.settings .unit { border-radius: 15px; }
 .folder-picker .folder-actions { background: var(--raised); }
 .folder-tools { gap: 12px; }
 .folder-shortcuts { gap: 9px; }
+
+
+/* Navigation uses quiet surfaces; depth belongs to the main actions, not every disclosure. */
+#side .side-head { gap: 5px; padding-left: 8px; padding-right: 4px; color: var(--muted); }
+#side .side-head h2 { font-size: 11px; font-weight: 600; letter-spacing: .025em; }
+#side .sidebar-dropdown { border: 0; background: transparent; box-shadow: none;
+  width: 22px; height: 22px; border-radius: 5px; color: var(--muted); }
+#side .sidebar-dropdown:hover, #side .sidebar-dropdown:active { background: var(--hover);
+  box-shadow: none; color: var(--ink); }
+#side .sidebar-dropdown .i { width: 13px; height: 13px; }
+#side .side-head .section-toggle { width: 20px; height: 20px; margin-left: 0; }
+#side #add-project { padding: 4px 7px; gap: 5px; border-radius: 6px; border-color: transparent;
+  background: transparent; box-shadow: none; color: var(--muted); font-size: 11px; font-weight: 500; }
+#side #add-project:hover { background: var(--hover); border-color: var(--hair); color: var(--ink); }
+#side .proj { margin-bottom: 3px; }
+#side .proj-head { min-height: 36px; box-sizing: border-box; gap: 7px; padding: 5px 6px 5px 7px;
+  border: 1px solid transparent; border-radius: 8px; color: var(--soft); }
+#side .proj-head:hover { background: var(--hover); }
+#side .proj-head .project-toggle { order: -1; margin-left: 0; }
+#side .proj-head > .fold-mark { width: 16px; height: 16px; color: var(--muted); }
+#side .proj-head .name { font-size: 13px; font-weight: 500; }
+#side .proj-head:has(.project-toggle) .tools { margin: 0 0 0 auto; gap: 1px; }
+#side .proj-head .tools .icon { width: 22px; height: 22px; border-radius: 5px; }
+#side .proj-head .tools .icon:hover { background: var(--press); box-shadow: none; }
+#side .proj.here > .proj-head { background: color-mix(in srgb, var(--violet) 7%, var(--side));
+  border-color: color-mix(in srgb, var(--violet) 16%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--neo-light) 35%, transparent); }
+#side .proj.here > .proj-head .name { color: var(--ink); font-weight: 600; }
+#side .proj.here > .proj-head > .fold-mark { color: var(--violet); }
+#side .project-conversations { margin: 1px 0 7px 18px; padding-left: 12px;
+  border-left-color: color-mix(in srgb, var(--muted) 22%, transparent); }
+#side .project-conversations .row .name { font-size: 12.5px; }
+#side .project-conversations .none { padding-top: 6px; padding-bottom: 6px; }
+@media (pointer: coarse) {
+  #side .proj-head { min-height: 40px; }
+  #side .proj-head .sidebar-dropdown, #side .proj-head .tools .icon { width: 28px; height: 28px; }
+}
 
 /* High-contrast mode needs real edges rather than shadows that the OS removes. */
 @media (forced-colors: active) {

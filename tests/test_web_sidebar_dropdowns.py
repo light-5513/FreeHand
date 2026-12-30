@@ -110,8 +110,9 @@ def test_dropdowns_stay_visible_and_leave_space_for_project_actions(page, tmp_pa
         assert page.eval("(() => { const h = document.querySelector('.proj-head'); "
                          "const n = h.querySelector('.name').getBoundingClientRect(), "
                          "d = h.querySelector('.project-toggle').getBoundingClientRect(), "
+                         "f = h.querySelector('.fold-mark').getBoundingClientRect(), "
                          "t = h.querySelector('.tools').getBoundingClientRect(); "
-                         "return n.right <= d.left && d.right <= t.left && "
+                         "return d.right <= f.left && f.right <= n.left && n.right <= t.left && "
                          "t.right <= h.getBoundingClientRect().right; })()")
         assert page.eval("[...document.querySelectorAll('#sessions > section:not([hidden]) .sidebar-dropdown')]"
                          ".every(b => "

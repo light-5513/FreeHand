@@ -696,6 +696,90 @@ function askText(title, text, value = "", { secret = false, action = "OK" } = {}
   });
 }
 
+function pickProjectFolder() {
+  return openDialog((box, done) => {
+    box.setAttribute("aria-label", "Open folder");
+    box.append(el("h2", "", "Open folder"),
+      el("p", "", "Choose a folder on the machine running Freehand. Its files are not uploaded."));
+    const shortcuts = el("div", "folder-shortcuts");
+    const form = el("form", "folder-path");
+    const path = el("input"), go = el("button", "btn", "Go");
+    path.type = "text";
+    path.setAttribute("aria-label", "Folder path");
+    path.autocomplete = "off";
+    path.spellcheck = false;
+    form.append(path, go);
+    const filter = el("input");
+    filter.type = "search";
+    filter.placeholder = "Filter folders";
+    filter.setAttribute("aria-label", "Filter folders");
+    const status = el("p", "folder-status"), list = el("div", "folder-list");
+    status.setAttribute("role", "status");
+    list.setAttribute("aria-label", "Folders");
+    const actions = el("div", "row");
+    const cancel = el("button", "btn", "Cancel"), select = el("button", "btn ink", "Select folder");
+    cancel.type = select.type = "button";
+    select.disabled = true;
+    actions.append(cancel, select);
+    box.append(shortcuts, form, filter, status, list, actions);
+    let current = "", load = 0, timer;
+    const navigate = async (target, filtering = false) => {
+      clearTimeout(timer);
+      if (!filtering) filter.value = "";
+      const request = ++load;
+      select.disabled = true;
+      status.textContent = "Loading folders…";
+      list.replaceChildren();
+      list.setAttribute("aria-busy", "true");
+      try {
+        const query = new URLSearchParams({ path: target || "", q: filter.value });
+        const data = await api(`/api/folders?${query}`);
+        if (request !== load || !box.open || !box.contains(list)) return;
+        current = data.path;
+        path.value = current;
+        shortcuts.replaceChildren();
+        const shortcut = (label, target, disabled = false) => {
+          const button = el("button", "btn", label);
+          button.type = "button";
+          button.disabled = disabled;
+          button.addEventListener("click", () => navigate(target));
+          shortcuts.append(button);
+        };
+        shortcut("Up", data.parent, !data.parent);
+        shortcut("Home", data.home);
+        for (const root of data.roots) shortcut(root, root);
+        for (const folder of data.folders) {
+          const button = el("button", "folder-entry");
+          button.type = "button";
+          button.title = folder.path;
+          button.append(icon("folder"), el("span", "", folder.name), icon("chev"));
+          button.addEventListener("click", () => navigate(folder.path));
+          list.append(button);
+        }
+        status.textContent = data.truncated ? "Showing the first 500 folders. Use the filter to find more."
+          : data.folders.length ? "Open a folder below, or select the current folder."
+          : filter.value ? "No matching folders." : "No subfolders. You can select this folder.";
+        select.disabled = false;
+        list.scrollTop = 0;
+      } catch (err) {
+        if (request === load && box.open && box.contains(list)) status.textContent = err.message;
+      } finally {
+        if (request === load) list.removeAttribute("aria-busy");
+      }
+    };
+    form.addEventListener("submit", (event) => { event.preventDefault(); navigate(path.value); });
+    filter.addEventListener("input", () => {
+      clearTimeout(timer);
+      ++load;                                        // A result for the previous filter must not replace this one.
+      select.disabled = true;
+      timer = setTimeout(() => { if (box.open && box.contains(list)) navigate(current, true); }, 150);
+    });
+    cancel.addEventListener("click", () => done(null));
+    select.addEventListener("click", () => { if (!select.disabled) done(current); });
+    void navigate(view.cwd || "");
+  }, "folder-picker");
+}
+
 function confirmDialog(title, text, action, { danger = false, extra = null } = {}) {
   return openDialog((box, done) => {
     box.append(el("h2", "", title), el("p", "", text));
@@ -6341,7 +6425,7 @@ $("menu").append(icon("menu"));
 $("more").append(icon("moreVertical"));
 $("attach").append(icon("plus"));
 $("new").prepend(icon("plus"));
-$("add-project").append(icon("plus"));
+$("add-project").append(icon("folder"), el("span", "", "Open folder"));
 $("new-conversation").append(icon("plus"));
 for (const id of SECTIONS) setupSection(id);
 $("sessions").addEventListener("scroll", markStuck, { passive: true });
@@ -6684,8 +6768,7 @@ const newConversation = () => {
 };
 const addProject = guard(async (folder) => {
   const picked = folder || (desktop ? await desktop.pickFolder()
-    : await askText("Add a project", "A folder on this machine to work in, as a path.", view.cwd || "",
-                    { action: "Add" }));
+    : await pickProjectFolder());
   if (!picked) return;
   await openFolder((await api("/api/projects", { path: picked })).path);
 });

@@ -19,6 +19,7 @@ import binascii
 import csv
 import io
 import hmac
+import heapq
 import json
 import os
 import queue
@@ -66,6 +67,7 @@ TICKET_ROUTES = frozenset({"images", "queued-images", "file", "pdf", "events"})
 BODY_MAX = 64_000_000          # a message may carry a few images
 IMAGE_MAX = attachments.OUTPUT_MAX       # prepared attachments and local file previews
 FILES_MAX = 20000              # files looked through for an @ mention
+FOLDERS_MAX = 500              # one folder-picker page; filtering also searches entries beyond this limit
 # what the page may change in config.json, and the values each takes (None: back to the default)
 MAX_LISTED = 60                                   # projects in the sidebar, and sessions sent for each, at first
 PICTURE = re.compile(r"\d{4}\.(png|jpg|gif|webp)")    # an image kept with a session (export.store_image)
@@ -83,6 +85,35 @@ class ApiError(Exception):
     def __init__(self, status: int, message: str, code: str = "error", **extra: Any) -> None:
         super().__init__(message)
         self.status, self.payload = status, {"error": message, "code": code, **extra}
+
+
+def browse_folders(cwd: Path, raw: str = "", q: str = "") -> dict[str, Any]:
+    """List only one level: choosing a project must not read or upload its files."""
+    if any(ord(ch) < 32 for ch in raw):
+        raise ApiError(400, "That is not a folder path.")
+    try:
+        path = Path(raw).expanduser() if raw else cwd
+        path = (path if path.is_absolute() else cwd / path).resolve()
+        needle = q.casefold()
+        with os.scandir(path) as entries:
+            def folders():
+                for entry in entries:
+                    try:
+                        if needle in entry.name.casefold() and entry.is_dir():
+                            yield {"name": entry.name, "path": str(path / entry.name)}
+                    except OSError:
+                        continue  # One unreadable or broken link must not hide the other folders.
+            listed = heapq.nsmallest(FOLDERS_MAX + 1, folders(),
+                                    key=lambda item: (item["name"].casefold(), item["name"]))
+    except (OSError, ValueError, RuntimeError):
+        raise ApiError(400, "This folder cannot be opened. "
+                       "Check that it exists and you have permission to read it.") from None
+    roots = [Path(path.anchor)]
+    if os.name == "nt":
+        roots = [Path(f"{letter}:/") for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ" if Path(f"{letter}:/").is_dir()]
+    return {"path": str(path), "parent": str(path.parent) if path.parent != path else None,
+            "home": str(Path.home()), "roots": [str(root) for root in roots],
+            "folders": listed[:FOLDERS_MAX], "truncated": len(listed) > FOLDERS_MAX}
 
 
 # A reply may point at a document, not launch a program. Unknown types can still be revealed or downloaded.
@@ -975,6 +1006,8 @@ class Handler(BaseHTTPRequestHandler):
         elif parts == ["api", "search"]:
             q = str(query.get("q") or "")[:200]
             self.json({"hits": hub.search(q), "projects": hub.found_projects(q, hub.location(query))})
+        elif parts == ["api", "folders"]:
+            self.json(browse_folders(hub.cwd, query.get("path", ""), query.get("q", "")))
         elif parts == ["api", "files"]:
             cwd = hub.location(query)
             self.json({"files": hub.files(cwd, query.get("q", "")) if cwd else []})

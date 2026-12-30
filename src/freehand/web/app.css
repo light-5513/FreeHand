@@ -1841,3 +1841,19 @@ dialog.settings .connections-panel .connection-model-row .wb-field input { width
     width: 0; flex: 1; min-width: 0;
   }
 }
+
+
+/* Keep project selection usable on a phone as well as a desktop browser. */
+#add-project.open-project { display: inline-flex; align-items: center; gap: 5px; padding: 4px 7px; font-size: 11px; }
+#add-project .i { width: 14px; height: 14px; }
+dialog.folder-picker { width: min(620px, calc(100vw - 32px)); }
+.folder-shortcuts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.folder-path { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+dialog .folder-path input { min-width: 0; margin: 0; font-family: var(--mono); }
+.folder-path .btn { flex: none; }
+.folder-picker .folder-status { font-size: 12px; min-height: 18px; margin: 10px 0; }
+.folder-list { height: min(300px, 32dvh); overflow-y: auto; border: 1px solid var(--hair); border-radius: 9px; }
+.folder-entry { display: flex; align-items: center; gap: 10px; padding: 10px; width: 100%; text-align: left; }
+.folder-entry:hover, .folder-entry:focus-visible { background: var(--hover); }
+.folder-entry .i { width: 17px; height: 17px; flex: none; color: var(--muted); }
+.folder-entry span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

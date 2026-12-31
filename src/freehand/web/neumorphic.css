@@ -9,6 +9,8 @@
   --neo-raised: 9px 9px 20px var(--neo-shade), -9px -9px 20px var(--neo-light);
   --neo-small: 4px 4px 9px var(--neo-shade), -4px -4px 9px var(--neo-light);
   --neo-inset: inset 4px 4px 9px var(--neo-shade), inset -4px -4px 9px var(--neo-light);
+  --neo-recess: inset 2px 2px 5px var(--neo-shade), inset -2px -2px 5px var(--neo-light);
+  --neo-selected: color-mix(in srgb, var(--accent) 5%, var(--raised));
   --shadow: 12px 12px 30px rgba(62, 83, 113, .24), -8px -8px 24px rgba(248, 251, 255, .6);
   --ring: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
 }
@@ -88,12 +90,13 @@ main { background: transparent; }
 #composer { background: var(--raised); border-radius: 28px; border-color: transparent;
   padding: 18px 14px 12px 20px; box-shadow: var(--neo-raised); }
 #composer:focus-within { border-color: var(--hair); box-shadow: var(--neo-raised), var(--ring); }
-#composer .chip { box-shadow: none; }
+#composer .bar :is(.chip, #attach) { background: var(--raised); border-radius: 999px; box-shadow: var(--neo-small); }
+#composer .bar :is(.chip, #attach):is(.open, :active) { box-shadow: var(--neo-recess); }
 #input { caret-color: var(--accent); }
 #drawer { border-radius: 26px; box-shadow: var(--neo-raised); overflow: hidden; }
 
 .btn { background: var(--raised); border-color: transparent; border-radius: 999px; box-shadow: var(--neo-small); }
-.btn:hover:not(:disabled) { background: var(--raised); border-color: var(--hair); color: var(--accent); }
+.btn:hover:not(:disabled, .danger) { background: var(--raised); border-color: var(--hair); color: var(--accent); }
 .btn:active:not(:disabled) { box-shadow: var(--neo-inset); }
 .btn.ink { background: var(--accent); color: var(--bg); border-color: transparent; }
 .btn.ink:hover:not(:disabled) { color: var(--bg); }
@@ -110,18 +113,142 @@ main { background: transparent; }
 .welcome-open { padding: 9px 16px; }
 .welcome-workspace { gap: 18px; }
 
-.find input, dialog input[type="text"], dialog input[type="search"], dialog input[type="password"],
-dialog textarea, .field input, .wb-field input, .wb-field textarea {
+/* Text fields are wells, including those inside a raised card or a menu. */
+.find input, .field input, .wb-field :is(input, textarea), .wb-filter, .preview-address,
+dialog.scripts .script-row input:not([type]), dialog.palette input.palette-search,
+dialog :is(input[type="text"], input[type="search"], input[type="password"], input[type="url"], textarea),
+dialog.settings :is(input[type="text"], input[type="password"], input[type="number"], input[type="url"], textarea),
+.pop:is(.models, .branches-menu, .projects-menu) input[type="search"] {
   background: var(--bg); box-shadow: var(--neo-inset); border-radius: 12px;
 }
-.find input:focus, dialog input:focus, dialog textarea:focus, .field input:focus {
+.find input:focus, .field input:focus, .wb-field :is(input, textarea):focus, .wb-filter:focus, .preview-address:focus,
+dialog.scripts .script-row input:focus, dialog.palette input.palette-search:focus,
+dialog :is(input, textarea):focus, dialog.settings :is(input:not([type="checkbox"], [type="radio"]), textarea):focus,
+.pop:is(.models, .branches-menu, .projects-menu) input[type="search"]:focus {
   border-color: var(--muted); box-shadow: var(--neo-inset), var(--ring);
 }
+input:is([type="checkbox"], [type="radio"], [type="range"]) { accent-color: var(--accent); }
+
 dialog { border-radius: 28px; background: var(--raised); }
-.pop { background: var(--raised); border-radius: 18px; }
+.pop, .menu, dialog.palette, .pop.models .picker-choices { background: var(--raised); border-radius: 18px; }
 .pop button:active { background: var(--press); }
-dialog.settings { --set-card: var(--raised); --set-line: var(--hair); }
-dialog.settings .unit { border-radius: 20px; }
+.pop.models .model-list button.on, .pop.models .picker-item[aria-checked="true"],
+.pop.models .picker-switch[aria-expanded="true"], .pop.projects-menu .project-list button.on,
+.menu button.on, .palette-option.on, .file-row.selected, .git-files .wb-row.on, .document-preview .file-tab.current {
+  background: var(--neo-selected); box-shadow: var(--neo-recess); border-radius: 12px;
+}
+.pop [role="menuitem"]:focus-visible, .pop.models .picker-choices button:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent), var(--neo-recess);
+}
+:is(.head-tools, #drawer-tools, #composer) .icon:is(.open, [aria-pressed="true"]) {
+  background: var(--neo-selected); color: var(--accent); box-shadow: var(--neo-recess);
+}
+#drawer .file-name.btn { box-shadow: none; background: transparent; }
+.wb-card, .panel-empty .mark, .act-list:not(:empty) {
+  background: var(--raised); border-radius: 16px; box-shadow: var(--neo-small);
+}
+.code, .step pre, .git-files:not(:has(.panel-empty)), .git-patch, .git-history, dialog .files-list {
+  box-shadow: var(--neo-recess); border-radius: 14px;
+}
+
+/* The same recessed track and raised thumb show which mode is active throughout the app. */
+dialog.settings .seg, .pop.models .seg, .drawer-tabs, .workbench .wb-tabs, .preview-devices {
+  background: var(--bg); border-color: transparent; border-radius: 999px; box-shadow: var(--neo-recess);
+}
+.workbench .wb-tabs .btn { box-shadow: none; }
+dialog.settings .seg button.on, .pop.models .seg button.on, .drawer-tabs button.on,
+.workbench .wb-tabs .btn.on, .preview-devices .icon[aria-pressed="true"] {
+  border-radius: 999px; background: var(--raised); color: var(--accent); box-shadow: var(--neo-small);
+}
+
+/* Settings uses the same floating navigation and inset selection as the project sidebar. */
+dialog.settings { --set-card: var(--raised); border-radius: 28px; }
+dialog.settings .tabs nav {
+  margin: 20px 0 20px 20px; padding: 20px 12px; gap: 4px; border: 0; border-radius: 24px;
+  box-shadow: var(--neo-raised);
+}
+.settings-caption { color: var(--ink); font-size: 17px; font-weight: 600; letter-spacing: -.02em; }
+dialog.settings .tabs nav button {
+  display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 999px;
+}
+dialog.settings .tabs nav button .i { width: 17px; height: 17px; }
+dialog.settings .tabs nav button.on {
+  color: var(--accent); background: var(--neo-selected); box-shadow: var(--neo-inset);
+}
+.settings-close { background: var(--raised); box-shadow: var(--neo-small); }
+.settings-close:hover:not(:disabled) { background: var(--raised); color: var(--accent); box-shadow: var(--neo-small); }
+.settings-close:active:not(:disabled) { box-shadow: var(--neo-inset); }
+.settings-page, .model-checklist { scrollbar-width: thin; scrollbar-color: var(--neo-shade) transparent; }
+
+/* Put the shadow behind all adjoining rows so it never crosses a separator or covers a focus ring. */
+dialog.settings .pane { isolation: isolate; }
+dialog.settings :is(.card, .wb-field, .appearance-row) { position: relative; border-inline-color: transparent; }
+dialog.settings :is(.card, .wb-field, .appearance-row)::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  box-shadow: var(--neo-small); pointer-events: none;
+}
+dialog.settings :is(.models-hero, .usage-overview, .usage-models, .usage-limits, .about-hero) {
+  background: var(--raised); border-color: transparent; border-radius: 22px; box-shadow: var(--neo-raised);
+}
+dialog.settings .about-hero { padding: 20px; margin-bottom: 24px; }
+dialog.settings details.more-settings { border-color: transparent; box-shadow: var(--neo-small); }
+dialog.settings :is(.connection-row.selected, .model-conn.open, .svc-default, details[open].more-settings > summary) {
+  background: var(--neo-selected); box-shadow: var(--neo-inset);
+}
+dialog.settings :is(.model-conn.open, .connection-row.selected) .what b, dialog.settings .svc-default {
+  color: var(--accent);
+}
+dialog.settings .btn:not(.danger, .ink, .primary, .recording) { background: var(--raised); }
+dialog.settings .btn:is(.ink, .primary):not(.danger) { background: var(--accent); color: var(--bg); }
+dialog.settings .switch { background: var(--hover); box-shadow: var(--neo-recess); }
+dialog.settings .switch::after {
+  background: var(--raised); box-shadow: 1px 2px 4px var(--neo-shade), 0 0 0 1px var(--hair);
+}
+dialog.settings .switch[aria-checked="true"] {
+  background: var(--accent); box-shadow: inset 2px 2px 5px rgba(0, 0, 0, .24);
+}
+dialog.settings .switch[aria-checked="true"]::after { box-shadow: 1px 2px 4px rgba(0, 0, 0, .25); }
+
+/* Provider names must remain distinct, including regional variants of the same service. */
+dialog.settings .service-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 196px), 1fr));
+  margin-top: 20px; gap: 18px; }
+dialog.settings .service-tile {
+  min-height: 84px; border-color: transparent; border-radius: 18px; box-shadow: var(--neo-small);
+}
+dialog.settings .service-tile .words { overflow-wrap: anywhere; }
+dialog.settings .service-tile b { white-space: normal; font-weight: 600; }
+dialog.settings .service-tile:hover, .setup-tile:hover {
+  background: var(--raised); border-color: var(--hair); box-shadow: var(--neo-raised);
+}
+dialog.settings .service-tile:is(:hover, :focus-visible) b { color: var(--accent); }
+dialog.settings .service-tile:active, .setup-tile:active {
+  background: var(--neo-selected); box-shadow: var(--neo-inset);
+}
+dialog.settings :is(.service-tile, .models-hero) .svc-mark, .setup-tile .svc-mark {
+  width: 40px; height: 40px; border-radius: 50%; background: var(--raised); box-shadow: var(--neo-recess);
+}
+dialog.settings .models-hero .svc-mark.large { width: 58px; height: 58px; box-shadow: var(--neo-small); }
+dialog.settings :is(.models-hero, .service-tile) .svc-mark .initial, .setup-tile .svc-mark .initial {
+  background: none; color: var(--accent);
+}
+@media (min-width: 761px) and (max-width: 1000px) {
+  dialog.settings .tabs { grid-template-columns: 204px minmax(0, 1fr); }
+  .settings-page { padding-inline: 32px 56px; }
+}
+@media (max-width: 760px) {
+  dialog.settings { border-radius: 18px; }
+  dialog.settings .service-grid { gap: 14px; }
+  dialog.settings .service-tile { min-height: 74px; }
+  dialog.settings .card.conn-sub { padding-inline: 16px; }
+  dialog.settings .section-head { flex-wrap: wrap; }
+  dialog.settings .card:has(> .seg), dialog.settings [data-section="health"] .card {
+    flex-wrap: wrap; gap: 12px;
+  }
+  dialog.settings .card:has(> .seg) .what, dialog.settings [data-section="health"] .card .what { flex-basis: 100%; }
+  dialog.settings .card .seg { max-width: 100%; flex-wrap: wrap; }
+  dialog.settings .models-hero { padding: 16px; gap: 12px; }
+  dialog.settings .models-hero .svc-mark.large { width: 46px; height: 46px; }
+}
 
 /* Keep the real select for type-ahead, keyboard navigation and native pickers on older browsers. */
 :is(dialog.settings, .workbench, #drawer-tools) select {
@@ -161,7 +288,7 @@ dialog.settings .unit { border-radius: 20px; }
     color: var(--ink); background: transparent; white-space: normal; overflow-wrap: anywhere; }
   select option::checkmark { order: 1; margin-inline-start: auto; color: var(--accent); }
   select option:enabled:hover { background: var(--hover); }
-  select option:checked { background: color-mix(in srgb, var(--accent) 5%, var(--raised));
+  select option:checked { background: var(--neo-selected);
     box-shadow: var(--neo-inset); color: var(--accent); font-weight: 500; }
   select option:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   select option:disabled { color: var(--muted); box-shadow: none; }
@@ -254,5 +381,18 @@ dialog.folder-picker { width: min(760px, calc(100vw - 32px)); border-radius: 28p
     box-shadow: none; border: 1px solid ButtonText;
   }
   #log > .you, .you.has-attachments > .text { border-color: CanvasText; box-shadow: none; }
-  .folder-entry:focus-visible, button:focus-visible { outline: 2px solid Highlight; }
+  dialog.settings :is(.service-tile, .models-hero, .usage-overview, .usage-models, .usage-limits, .switch, .btn),
+  dialog.settings .tabs nav, .settings-close, .drawer-tabs, .workbench .wb-tabs {
+    outline: 1px solid ButtonText; outline-offset: -1px;
+  }
+  dialog.settings .tabs nav button.on, dialog.settings .seg button.on, .drawer-tabs button.on,
+  .workbench .wb-tabs .btn.on, .palette-option.on { color: HighlightText; background: Highlight; }
+  dialog.settings .switch::after { background: ButtonText; }
+  dialog.settings :is(.service-tile, .switch, .btn, .settings-close):focus-visible,
+  dialog.settings .tabs nav button:focus-visible, .folder-entry:focus-visible, button:focus-visible {
+    outline: 2px solid Highlight; outline-offset: 2px;
+  }
+  .pop [role="menuitem"]:focus-visible, .pop.models .picker-choices button:focus-visible {
+    outline: 2px solid Highlight; outline-offset: -2px;
+  }
 }

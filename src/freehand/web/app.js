@@ -18,6 +18,9 @@ const ICONS = {
   external: "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6",
   phone: "M8.5 3h7A1.5 1.5 0 0 1 17 4.5v15a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 19.5v-15A1.5 1.5 0 0 1 8.5 3z"
     + "M11 18h2",
+  keyboard: "M3 5h18v14H3zM6 9h.2M10 9h.2M14 9h.2M18 9h.2M6 12h.2M10 12h.2M14 12h.2M18 12h.2M8 15h8",
+  layers: "M12 3l10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5",
+  info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8v.2",
   monitor: "M4 5h16v11H4zM9 20h6M12 16v4",
   sun: "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2.5v2M12 19.5v2M4.6 4.6L6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2"
     + "M4.6 19.4L6 18M18 6l1.4-1.4",
@@ -6161,9 +6164,12 @@ const showContext = guard(async () => {
 });
 
 // ---- settings -----------------------------------------------------------------------------------------------------
-const TABS = [["defaults", "General"], ["appearance", "Appearance"], ["shortcuts", "Shortcuts"],
-              ["account", "Models"], ["context", "Context"], ["mcp", "MCP servers"], ["skills", "Skills"],
-              ["usage", "Usage"], ["workspaces", "Workspaces"], ["trash", "Trash"], ["about", "About"]];
+const TABS = [
+  ["defaults", "General", "gear"], ["appearance", "Appearance", "sun"], ["shortcuts", "Shortcuts", "keyboard"],
+  ["account", "Models", "layers"], ["context", "Context", "overview"], ["mcp", "MCP servers", "terminal"],
+  ["skills", "Skills", "star"], ["usage", "Usage", "activity"], ["workspaces", "Workspaces", "folder"],
+  ["trash", "Trash", "trash"], ["about", "About", "info"],
+];
 const SETTINGS_GROUPS = { mcp: "Tools", usage: "Data", about: "Freehand" };
 // what each page is for, under its title: one line, in the person's terms
 const SETTINGS_HEADS = {
@@ -6606,10 +6612,11 @@ async function openSettings(tab = null, adding = null) {
         window.freehandWorkbench.render(extra, more);
       }
     };
-    for (const [id, label] of TABS) {
+    for (const [id, label, glyph] of TABS) {
       if (SETTINGS_GROUPS[id]) nav.append(el("h3", "settings-group", SETTINGS_GROUPS[id]));
       const button = el("button", "", label);
       button.type = "button";
+      button.prepend(icon(glyph));
       button.dataset.tab = id;
       button.addEventListener("click", () => { tab = id; confirming = null; page.scrollTop = 0; draw(); });
       nav.append(button);

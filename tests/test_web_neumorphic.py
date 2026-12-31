@@ -68,3 +68,69 @@ def test_neumorphic_welcome_and_conversation_layouts(page):
     timeline.draw(page, timeline.history(2))
     assert page.eval("getComputedStyle(document.querySelector('.you')).boxShadow") != "none"
     review_screenshots(page, "neumorphic-conversation-mobile")
+
+
+EDITOR = 'select[aria-label="Open files in"]'
+
+
+def open_editor_settings(page):
+    page.eval("view.overview.ready = true")
+    click(page, "#settings")
+    page.wait_for(f"Boolean(dialog.querySelector('{EDITOR}'))")
+    page.eval(f"window.testEditor = dialog.querySelector('{EDITOR}')")
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_settings_dropdown_themes_the_open_picker_and_keeps_native_selection(page, theme):
+    open_editor_settings(page)
+    page.eval(f"applyTheme('{theme}')")
+    assert page.eval("getComputedStyle(testEditor).backgroundColor === getComputedStyle(dialog).backgroundColor")
+    assert page.eval("getComputedStyle(testEditor).boxShadow") != "none"
+    if not page.eval("CSS.supports('appearance: base-select') && CSS.supports('selector(select::picker(select))')"):
+        pytest.skip("This browser renders option lists outside the page")
+    click(page, EDITOR)
+    page.wait_for("testEditor.matches(':open')")
+    assert page.eval("""(() => {
+        const menu = getComputedStyle(testEditor, '::picker(select)');
+        const selected = getComputedStyle(testEditor.selectedOptions[0]);
+        return menu.appearance === 'base-select' && menu.backgroundColor === getComputedStyle(dialog).backgroundColor
+          && menu.boxShadow !== 'none' && parseFloat(menu.borderRadius) > 0
+          && getComputedStyle(testEditor).boxShadow.includes('inset') && selected.boxShadow.includes('inset')
+          && selected.color !== getComputedStyle(testEditor.options[1]).color;
+    })()""")
+    key(page, "ArrowDown")
+    key(page, "Escape")
+    assert page.eval("dialog.open && !testEditor.matches(':open') && testEditor.value === 'code'")
+    click(page, EDITOR)
+    key(page, "ArrowDown")
+    key(page, "Enter")
+    page.wait_for("recall('freehand.editor') === 'cursor' && !testEditor.matches(':open')")
+    click(page, EDITOR)
+    click(page, EDITOR + ' option[value="zed"]')
+    page.wait_for("recall('freehand.editor') === 'zed' && !testEditor.matches(':open')")
+
+
+def test_settings_dropdown_fits_long_options_on_a_phone(page):
+    open_editor_settings(page)
+    page.set_viewport(320, 620)
+    page.eval("testEditor.options[0].textContent = 'A-very-long-editor-name'.repeat(5)")
+    assert page.eval("""(() => {
+        const row = testEditor.closest('.card'), nav = dialog.querySelector('.settings-select');
+        return row.scrollWidth <= row.clientWidth && nav.scrollHeight <= nav.clientHeight
+          && testEditor.getBoundingClientRect().top >= row.querySelector('.what').getBoundingClientRect().bottom;
+    })()""")
+    if page.eval("getComputedStyle(testEditor).appearance === 'base-select'"):
+        assert page.eval("testEditor.scrollWidth <= testEditor.clientWidth")
+        click(page, EDITOR)
+        page.wait_for("testEditor.matches(':open')")
+        assert page.eval("""[...testEditor.options].every(option => {
+            const r = option.getBoundingClientRect();
+            return r.width > 0 && r.left >= 0 && r.right <= innerWidth && option.scrollWidth <= option.clientWidth;
+        })""")
+
+
+def test_forced_colors_keep_the_system_dropdown(page):
+    page.call("Emulation.setEmulatedMedia", {"features": [{"name": "forced-colors", "value": "active"}]})
+    open_editor_settings(page)
+    assert page.eval("getComputedStyle(testEditor).appearance") == "auto"
+    assert page.eval("getComputedStyle(testEditor).borderTopStyle") == "solid"

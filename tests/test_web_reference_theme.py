@@ -103,3 +103,50 @@ def test_resize_handle_reports_available_space_after_resizing_the_window(page):
         handle = "document.querySelector('.resize-drawer')"
         page.wait_for(f"Number({handle}.getAttribute('aria-valuenow')) === $('drawer').offsetWidth", timeout=2)
         assert page.eval(f"Number({handle}.getAttribute('aria-valuemax')) === $('drawer').offsetWidth")
+
+
+def test_conversation_header_is_a_floating_card_in_both_themes(page, tmp_path):
+    from freehand import session
+    from test_no_project import record
+
+    project = tmp_path / "FreeHand"
+    project.mkdir()
+    chat = session.create(project.resolve(), interactive=True)
+    record(chat, "A Friendly Greeting")
+    page.eval("void openSession(" + json.dumps(chat.name) + ")")
+    page.wait_for("view.session === " + json.dumps(chat.name) + " && $('title').textContent === 'A Friendly Greeting'")
+    page.set_viewport(1440, 900)
+    for theme in ('light', 'dark'):
+        page.eval(f"applyTheme('{theme}')")
+        assert page.eval("""(() => {
+            const head = $('head'), r = head.getBoundingClientRect(), main = document.querySelector('main');
+            const css = getComputedStyle(head);
+            return r.left > main.getBoundingClientRect().left && r.right < main.getBoundingClientRect().right
+              && css.backgroundColor === getComputedStyle(document.body).backgroundColor
+              && css.boxShadow !== 'none' && parseFloat(css.borderRadius) >= 20;
+        })()""")
+    review_screenshots(page, 'conversation-floating-header')
+
+
+def test_floating_header_keeps_long_titles_and_tools_inside_the_card(page):
+    for width, height in ((1440, 900), (1000, 740), (390, 740), (320, 620)):
+        page.set_viewport(width, height)
+        page.eval("$('title').textContent = 'A very long conversation title '.repeat(12)")
+        assert page.eval("""(() => {
+            const head = $('head'), r = head.getBoundingClientRect(), title = $('title').getBoundingClientRect();
+            const tools = document.querySelector('.head-tools').getBoundingClientRect();
+            return head.scrollWidth <= head.clientWidth && r.left >= 0 && r.right <= innerWidth
+              && title.right <= tools.left && tools.right < r.right
+              && document.documentElement.scrollWidth <= innerWidth;
+        })()""")
+    page.set_viewport(1440, 900)
+    page.eval("openDrawer('test', 'Details', [], []); $('app').style.setProperty('--drawer-width', '850px')")
+    assert page.eval("$('head').getBoundingClientRect().right <= "
+                     "document.querySelector('main').getBoundingClientRect().right")
+    assert page.eval("$('head').scrollWidth <= $('head').clientWidth")
+
+
+def test_floating_header_retains_edges_in_high_contrast(page):
+    page.call('Emulation.setEmulatedMedia', {'features': [{'name': 'forced-colors', 'value': 'active'}]})
+    assert page.eval("getComputedStyle($('head')).boxShadow") == 'none'
+    assert page.eval("getComputedStyle($('head')).borderTopStyle") == 'solid'

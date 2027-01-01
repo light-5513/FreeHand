@@ -440,3 +440,14 @@ dialog:not(.settings):not(.rewind-dialog) .row .btn.ink:not(.danger) {
 #log > .you:not(.has-attachments) > .text {
   max-width: 100%; padding: 0; border: 0; background: transparent; box-shadow: none;
 }
+
+/* Nested Git views need compact tabs, rather than another full-width raised pill. */
+.workbench .git-tabs { flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: var(--radius-l);
+  background: transparent; box-shadow: none; border-bottom: 1px solid var(--hair); }
+.workbench .git-tabs .btn { flex: 1 0 auto; padding: 6px 8px; border-radius: var(--radius-s);
+  color: var(--muted); box-shadow: none; }
+.workbench .git-tabs .btn.on { border-radius: var(--radius-s); color: var(--accent);
+  background: var(--neo-selected); box-shadow: var(--neo-recess); }
+.workbench .git-tabs .btn:hover:not(.on) { background: var(--hover); }
+.git-history-list { background: var(--raised); box-shadow: var(--neo-recess); }
+.git-history-detail { background: var(--raised); box-shadow: var(--neo-small); }
